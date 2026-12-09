@@ -1,0 +1,4589 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CAKE FACTORY — 3D Multiplayer Horror</title>
+<style>
+
+    #admin-toggle-btn {
+      position: fixed;
+      top: 56px;
+      right: 12px;
+      z-index: 44;
+      display: none;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(250, 204, 21, 0.75);
+      background: rgba(113, 63, 18, 0.92);
+      color: #fef08a;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    #admin-panel {
+      position: fixed;
+      top: 96px;
+      right: 12px;
+      width: min(320px, calc(100vw - 24px));
+      max-height: calc(100vh - 120px);
+      overflow-y: auto;
+      z-index: 46;
+      display: none;
+      background: rgba(20, 12, 24, 0.96);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+    }
+
+    .admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .admin-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #f472b6;
+      margin: 8px 0 6px;
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .admin-btn {
+      padding: 8px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .admin-btn:active {
+      transform: scale(0.96);
+    }
+
+    .admin-btn.active-mod {
+      border-color: #4ade80;
+      background: rgba(22, 163, 74, 0.35);
+      color: #bbf7d0;
+    }
+
+    .admin-btn.prank-btn {
+      border-color: rgba(251, 113, 133, 0.55);
+      background: rgba(190, 18, 60, 0.28);
+      color: #fecdd3;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #12090d;
+      color: #fff5f7;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #monster-red-edges {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      box-shadow:
+        inset 0 0 95px 28px rgba(220, 14, 24, 0.82),
+        inset 0 0 32px 8px rgba(255, 36, 48, 0.95);
+    }
+
+    #monster-red-edges.active {
+      opacity: 1;
+      animation: redBorderPulse 0.55s infinite;
+    }
+
+    @keyframes redBorderPulse {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 90px 26px rgba(210, 12, 22, 0.78),
+          inset 0 0 30px 7px rgba(255, 26, 38, 0.92);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 125px 40px rgba(245, 16, 28, 0.95),
+          inset 0 0 44px 12px rgba(255, 56, 68, 1);
+      }
+    }
+
+    #safezone-edges {
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      box-shadow:
+        inset 0 0 70px 18px rgba(34, 197, 94, 0.52),
+        inset 0 0 24px 5px rgba(74, 222, 128, 0.65);
+    }
+
+    #safezone-edges.active {
+      opacity: 1;
+    }
+
+    #event-banner {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      display: none;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1px solid rgba(252, 165, 165, 0.75);
+      color: #fef2f2;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 0 24px rgba(220, 38, 38, 0.75);
+      pointer-events: none;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    #event-banner.blackout {
+      background: rgba(30, 27, 75, 0.94);
+      border-color: rgba(165, 180, 252, 0.75);
+      color: #e0e7ff;
+      box-shadow: 0 0 24px rgba(79, 70, 229, 0.75);
+    }
+
+    #secret-toast {
+      position: fixed;
+      top: 106px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 41;
+      display: none;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(88, 28, 135, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.8);
+      color: #fef08a;
+      font-size: 12px;
+      font-weight: 800;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.65);
+    }
+
+    #stun-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 39;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, rgba(250, 204, 21, 0.18) 55%, transparent 100%);
+      transition: opacity 0.18s ease;
+    }
+
+    #stun-flash.active {
+      opacity: 1;
+    }
+
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(24, 14, 20, 0.82);
+      border: 1px solid rgba(255, 190, 210, 0.24);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+
+    #safe-badge {
+      display: none;
+      background: rgba(20, 83, 45, 0.88);
+      border-color: rgba(74, 222, 128, 0.55);
+      color: #bbf7d0;
+    }
+
+    #stun-badge {
+      display: none;
+      background: rgba(30, 58, 138, 0.9);
+      border-color: rgba(96, 165, 250, 0.7);
+      color: #dbeafe;
+    }
+
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      margin-top: -7px;
+      margin-left: -7px;
+      border: 2px solid rgba(56, 189, 248, 0.85);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 23;
+      display: none;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+    }
+
+    #fire-btn {
+      display: none;
+      background: rgba(2, 132, 199, 0.9);
+      border-color: rgba(125, 211, 252, 0.75);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(14, 165, 233, 0.55);
+    }
+
+    #fire-btn:active {
+      transform: scale(0.95);
+    }
+
+    #lobby-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(12, 6, 10, 0.58);
+      backdrop-filter: blur(4px);
+    }
+
+    .lobby-card {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(24, 14, 20, 0.95);
+      border: 1px solid rgba(255, 182, 204, 0.22);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.88);
+      max-height: 94vh;
+      overflow-y: auto;
+    }
+
+    .lobby-title {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 900;
+      color: #ffe4ec;
+      text-align: center;
+      letter-spacing: 0.4px;
+    }
+
+    .lobby-sub {
+      margin: 0 0 14px;
+      font-size: 12px;
+      color: #f3c6d3;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .top-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: #fb7185;
+    }
+
+    .rooms-box {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 8, 12, 0.88);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .rooms-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #fbcfe8;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .rooms-status-tag {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+
+    #rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    .rooms-empty {
+      text-align: center;
+      padding: 10px 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .room-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      font-size: 13px;
+      transition: 0.15s;
+    }
+
+    .room-item:hover {
+      border-color: #fb7185;
+      background: rgba(244, 63, 94, 0.18);
+    }
+
+    .room-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .room-count {
+      font-size: 11px;
+      color: #fda4af;
+      font-weight: 700;
+    }
+
+    .room-join-pill {
+      font-size: 11px;
+      background: #e11d48;
+      color: #fff;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    .room-create-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .enter-room-btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 9px;
+      background: #e11d48;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* صالة انتظار الغرفة (Host Controls) */
+    #room-waiting-panel {
+      display: none;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      background: rgba(32, 16, 25, 0.92);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+
+    .waiting-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffe4e6;
+    }
+
+    .host-badge {
+      background: #f59e0b;
+      color: #111;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 900;
+    }
+
+    .guest-badge {
+      background: #38bdf8;
+      color: #082f49;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 900;
+    }
+
+    .room-players-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .player-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .diff-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.15s;
+    }
+
+    .diff-btn.active {
+      border-color: #fb7185;
+      background: rgba(225, 29, 72, 0.28);
+      box-shadow: 0 0 15px rgba(225, 29, 72, 0.35);
+    }
+
+    .diff-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .diff-name {
+      display: block;
+      font-size: 13px;
+      font-weight: 900;
+      margin-bottom: 3px;
+    }
+
+    .diff-desc {
+      display: block;
+      font-size: 10px;
+      color: #fbcfe8;
+      line-height: 1.35;
+    }
+
+    .waiting-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    #start-match-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #16a34a;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    #start-match-btn:disabled {
+      background: #475569;
+      cursor: not-allowed;
+    }
+
+    #leave-room-btn {
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      pointer-events: none;
+    }
+
+    /* الدائرة اللي تتحرك فيها في اليسار */
+    #stick-zone {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: rgba(255, 228, 236, 0.1);
+      border: 1px solid rgba(255, 228, 236, 0.24);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #stick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      margin-top: -24px;
+      margin-left: -24px;
+      border-radius: 50%;
+      background: rgba(251, 113, 133, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    #look-zone {
+      position: fixed;
+      top: 64px;
+      left: 0;
+      right: 0;
+      bottom: 110px;
+      z-index: 22;
+      display: none;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    /* زر البوست في اليمين */
+    .action-btns {
+      position: absolute;
+      bottom: 28px;
+      right: 24px;
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      padding: 14px 20px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 190, 210, 0.3);
+      background: rgba(32, 16, 24, 0.84);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      touch-action: manipulation;
+    }
+
+    #death-jumpscare {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #090204;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #chef-face {
+      position: relative;
+      width: 320px;
+      height: 410px;
+      border-radius: 44% 44% 36% 36%;
+      background: radial-gradient(circle at 50% 34%, #f5d0c5 0%, #c98a7b 55%, #4a1c1a 96%);
+      box-shadow: 0 0 120px rgba(225, 29, 72, 0.85), inset 0 0 40px rgba(0, 0, 0, 0.85);
+      transform: scale(0.2);
+    }
+
+    #chef-face.active {
+      animation: chefScareShake 0.09s infinite;
+    }
+
+    @keyframes chefScareShake {
+      0% { transform: scale(1.75) translate(-22px, 16px) rotate(-6deg); filter: contrast(1.35) brightness(1.1); }
+      25% { transform: scale(2.15) translate(24px, -18px) rotate(6deg); filter: contrast(1.65) brightness(1.3); }
+      50% { transform: scale(2.35) translate(-26px, -12px) rotate(-5deg); filter: contrast(1.5) brightness(1.05); }
+      75% { transform: scale(2.15) translate(22px, 18px) rotate(5deg); filter: contrast(1.7) brightness(1.35); }
+      100% { transform: scale(1.95) translate(0px, 0px) rotate(0deg); filter: contrast(1.4) brightness(1.1); }
+    }
+
+    .chef-hat-scare {
+      position: absolute;
+      top: -68px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 240px;
+      height: 95px;
+      background: #ffffff;
+      border-radius: 50% 50% 14px 14px;
+      border-bottom: 12px solid #e11d48;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    }
+
+    .eye {
+      position: absolute;
+      top: 32%;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 35%, #fecdd3 75%, #4c0519 100%);
+      box-shadow: 0 0 24px rgba(255, 255, 255, 0.95), 0 0 10px #e11d48;
+    }
+
+    .eye.left { left: 20%; }
+    .eye.right { right: 20%; }
+
+    .pupil {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #090000;
+      transform: translate(-50%, -50%);
+    }
+
+    .mustache {
+      position: absolute;
+      top: 54%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 170px;
+      height: 28px;
+      background: #1f1618;
+      border-radius: 50%;
+    }
+
+    .mouth {
+      position: absolute;
+      bottom: 13%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 146px;
+      height: 112px;
+      border-radius: 46% 46% 52% 52%;
+      background: radial-gradient(circle at 50% 35%, #090000 45%, #881337 92%, #e11d48 100%);
+      border: 4px solid #4c0519;
+      box-shadow: inset 0 0 28px #000000;
+    }
+
+    #end-banner {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 6, 10, 0.88);
+      padding: 20px;
+    }
+
+    .end-box {
+      background: #201219;
+      border: 1px solid rgba(255, 190, 210, 0.24);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      max-width: 370px;
+      width: 100%;
+    }
+
+    .end-title {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0 0 8px;
+      color: #ffe4e6;
+    }
+
+    .end-sub {
+      font-size: 13px;
+      color: #fbcfe8;
+      margin: 0 0 16px;
+    }
+
+    .retry-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 10px;
+      background: #e11d48;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  
+    #victory-cutscene {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, rgba(68, 18, 42, 0.96), rgba(14, 6, 12, 0.99));
+      padding: 18px;
+      text-align: center;
+    }
+
+    .cutscene-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.22);
+      border: 1px solid rgba(251, 113, 133, 0.65);
+      color: #fecdd3;
+      font-size: 12px;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+
+    .cutscene-title {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff1f2;
+    }
+
+    .cutscene-caption {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: #fde68a;
+      font-weight: 800;
+      min-height: 20px;
+    }
+
+    .cutscene-stage {
+      position: relative;
+      width: min(460px, 94vw);
+      height: 270px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #271222 0%, #3d182d 62%, #5c223c 100%);
+      border: 1px solid rgba(255, 190, 210, 0.28);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 24px;
+    }
+
+    .cutscene-table {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 92%;
+      height: 54px;
+      background: linear-gradient(180deg, #9d174d, #500724);
+      border-top: 4px solid #fbcfe8;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .cutscene-players-row {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .cs-player {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: csBounce 0.75s ease-in-out infinite alternate;
+    }
+
+    .cs-player:nth-child(2) { animation-delay: 0.16s; }
+    .cs-player:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes csBounce {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(-7px); }
+    }
+
+    .cs-p-tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 3px;
+      max-width: 78px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cs-p-head {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #f1c27d;
+      border: 2px solid #1e293b;
+      position: relative;
+    }
+
+    .cs-p-body {
+      width: 30px;
+      height: 34px;
+      border-radius: 8px 8px 4px 4px;
+      margin-top: 2px;
+      border: 2px solid rgba(255,255,255,0.25);
+      position: relative;
+    }
+
+    .cs-knife {
+      position: absolute;
+      right: -14px;
+      top: 4px;
+      width: 18px;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 2px;
+      transform-origin: left center;
+      animation: csSlice 0.55s ease-in-out infinite alternate;
+    }
+
+    @keyframes csSlice {
+      0% { transform: rotate(-28deg); }
+      100% { transform: rotate(24deg); }
+    }
+
+    .cs-cake-wrap {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0 6px 26px;
+    }
+
+    .cs-chef-head {
+      width: 50px;
+      height: 52px;
+      border-radius: 44% 44% 38% 38%;
+      background: radial-gradient(circle at 50% 35%, #f5d0c5, #c98a7b 75%, #4a1c1a);
+      border: 2px solid #4c0519;
+      position: relative;
+      z-index: 5;
+      margin-bottom: -8px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+      animation: csHeadWobble 0.45s ease-in-out infinite alternate;
+    }
+
+    @keyframes csHeadWobble {
+      0% { transform: rotate(-7deg) translateY(0); }
+      100% { transform: rotate(7deg) translateY(-2px); }
+    }
+
+    .cs-chef-hat {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 18px;
+      background: #fff;
+      border-radius: 50% 50% 4px 4px;
+      border-bottom: 3px solid #e11d48;
+    }
+
+    .cs-chef-eyes {
+      position: absolute;
+      top: 17px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .cs-chef-eyes span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6px;
+      color: #dc2626;
+      font-weight: 900;
+    }
+
+    .cs-chef-mouth {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4c0519;
+    }
+
+    .cs-cake-top {
+      width: 96px;
+      height: 22px;
+      background: #f472b6;
+      border-radius: 10px 10px 4px 4px;
+      border: 2px solid #fbcfe8;
+    }
+
+    .cs-cake-base {
+      width: 112px;
+      height: 34px;
+      background: linear-gradient(180deg, #fef3c7, #d97706);
+      border-radius: 4px 4px 10px 10px;
+      border: 2px solid #92400e;
+    }
+
+    .cs-plate {
+      width: 132px;
+      height: 10px;
+      background: #fde047;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+
+    .cs-cut-line {
+      position: absolute;
+      bottom: 48px;
+      width: 4px;
+      height: 58px;
+      background: #fef08a;
+      box-shadow: 0 0 12px #fde047;
+      opacity: 0;
+      z-index: 6;
+      transition: opacity 0.2s ease;
+    }
+
+    .cs-cut-line.active {
+      opacity: 1;
+    }
+
+    #skip-cutscene-btn {
+      margin-top: 14px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 10px;
+      background: #e11d48;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+  
+    #blood-screen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 62;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(185, 28, 28, 0.72) 0%, transparent 24%),
+        radial-gradient(circle at 82% 28%, rgba(153, 27, 27, 0.75) 0%, transparent 26%),
+        radial-gradient(circle at 48% 76%, rgba(185, 28, 28, 0.68) 0%, transparent 32%),
+        radial-gradient(circle at 50% 50%, rgba(127, 29, 29, 0.35) 0%, rgba(153, 27, 27, 0.78) 100%);
+      box-shadow: inset 0 0 110px 35px rgba(153, 27, 27, 0.9);
+    }
+
+    #blood-screen-overlay.active {
+      opacity: 1;
+    }
+
+    .cs-chef-head.carried {
+      transform: translate(-95px, 28px) rotate(-18deg) scale(0.92);
+      transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: none;
+    }
+
+    .cs-chef-head.placed {
+      transform: translate(0px, 0px) rotate(0deg) scale(1);
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+  
+    .cutscene-stage.bloody-finale {
+      background:
+        radial-gradient(circle at 22% 25%, rgba(185, 28, 28, 0.55) 0%, transparent 28%),
+        radial-gradient(circle at 78% 30%, rgba(153, 27, 27, 0.6) 0%, transparent 30%),
+        linear-gradient(180deg, #3b0712 0%, #5c0b1e 62%, #7f1d1d 100%);
+      border-color: rgba(248, 113, 113, 0.65);
+      box-shadow: 0 22px 60px rgba(153, 27, 27, 0.75), inset 0 0 45px rgba(185, 28, 28, 0.75);
+    }
+
+    .cs-wall-splat {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, #dc2626 0%, #991b1b 65%, transparent 100%);
+      pointer-events: none;
+      opacity: 0.85;
+      z-index: 1;
+    }
+
+    .cutscene-table.bloody-table {
+      background: linear-gradient(180deg, #991b1b, #450a0a);
+      border-top: 4px solid #fca5a5;
+      box-shadow: 0 -6px 20px rgba(220, 38, 38, 0.55);
+    }
+
+    .cs-blood-puddle {
+      position: absolute;
+      bottom: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 170px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, #dc2626 25%, #7f1d1d 85%, transparent 100%);
+      z-index: 3;
+      opacity: 0.92;
+    }
+
+    .cs-blood-drip {
+      position: absolute;
+      bottom: -8px;
+      width: 6px;
+      height: 14px;
+      border-radius: 0 0 6px 6px;
+      background: #dc2626;
+      animation: dripPulse 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes dripPulse {
+      0% { transform: scaleY(0.75); }
+      100% { transform: scaleY(1.25); }
+    }
+
+    .cs-cake-wrap.sliced .cs-cake-top,
+    .cs-cake-wrap.sliced .cs-cake-base {
+      transform: scaleX(1.08);
+      transition: transform 0.35s ease;
+    }
+
+    .cs-slice-popup {
+      position: absolute;
+      top: -36px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: rgba(127, 29, 29, 0.95);
+      border: 1px solid #fde047;
+      color: #fef08a;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      z-index: 8;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cs-slice-popup.show {
+      transform: translateX(-50%) scale(1);
+    }
+
+    .cs-player-blood-dot {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #dc2626;
+    }
+
+    .cs-cheer-emote {
+      font-size: 13px;
+      margin-bottom: 2px;
+      animation: emotePop 0.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes emotePop {
+      0% { transform: scale(0.9) translateY(0); }
+      100% { transform: scale(1.15) translateY(-3px); }
+    }
+
+  </style>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="monster-red-edges"></div>
+  <div id="safezone-edges"></div>
+  <div id="look-zone"></div>
+  <div id="crosshair"></div>
+  <div id="event-banner">حدث مفاجئ في المصنع!</div>
+  <div id="secret-toast">✨ دخلت غرفة سرية!</div>
+  <div id="stun-flash"></div>
+  <div id="blood-screen-overlay"></div>
+
+  
+  <button id="admin-toggle-btn" type="button">👑 لوحة الأدمن</button>
+  <div id="admin-panel">
+    <div class="admin-header">
+      <span>👑 تحكم الأدمن والمقالب</span>
+      <button id="admin-close-btn" type="button" style="background:none;border:none;color:#fda4af;font-weight:900;cursor:pointer;">✕</button>
+    </div>
+
+    <div class="admin-section-title">تحكمك الشخصي</div>
+    <div class="admin-grid">
+      <button id="adm-god-btn" class="admin-btn" type="button">🛡️ مناعة من الطباخ: مطفأ</button>
+      <button id="adm-inf-stam-btn" class="admin-btn" type="button">⚡ طاقة لا نهائية: مطفأ</button>
+      <button id="adm-speed-btn" class="admin-btn" type="button">🚀 سرعة خارقة: مطفأ</button>
+      <button id="adm-give-stun-btn" class="admin-btn" type="button">🔫 صاعق سري (3 طلقات)</button>
+      <button id="adm-add-cake-btn" class="admin-btn" type="button">🍰 +2 كيك فوري</button>
+      <button id="adm-tp-safe-btn" class="admin-btn" type="button">🟢 انتقال للسيف زون</button>
+    </div>
+
+    <div class="admin-section-title">مقالب الطباخ والمصنع على الخويا</div>
+    <div class="admin-grid">
+      <button id="adm-stun-btn" class="admin-btn prank-btn" type="button">❄️ تجميد الطباخ (7ث)</button>
+      <button id="adm-summon-btn" class="admin-btn prank-btn" type="button">👹 استدعاء الطباخ قريب</button>
+      <button id="adm-blackout-btn" class="admin-btn prank-btn" type="button">💡 مقلب إطفاء النور</button>
+      <button id="adm-frenzy-btn" class="admin-btn prank-btn" type="button">🔥 مقلب جنون الطباخ</button>
+      <button id="adm-reset-cakes-btn" class="admin-btn prank-btn" type="button">🔄 تصفير الكيك</button>
+      <button id="adm-far-chef-btn" class="admin-btn" type="button">📍 إبعاد الطباخ</button>
+      <button id="adm-minus-cake-btn" class="admin-btn prank-btn" type="button">➖ إنقاص كيك (-1)</button>
+      <button id="adm-jumpscare-btn" class="admin-btn prank-btn" type="button">😱 جمب سكير بدون موت</button>
+      <button id="adm-freeze-player-btn" class="admin-btn prank-btn" type="button">🧊 تجميد اللاعبين (5ث)</button>
+      <button id="adm-reverse-ctrl-btn" class="admin-btn prank-btn" type="button">🔀 عكس التحكم (6ث)</button>
+      <button id="adm-fog-prank-btn" class="admin-btn prank-btn" type="button">🌫️ ضباب وإضاءة مرعبة</button>
+      <button id="adm-shuffle-cakes-btn" class="admin-btn prank-btn" type="button">🎲 توزيع الكيك عشوائياً</button>
+      <button id="adm-laugh-prank-btn" class="admin-btn prank-btn" type="button">😈 صوت ضحكة وإنذار</button>
+      <button id="adm-temp-boost-btn" class="admin-btn" type="button">⚡ بوست ودرع (6ث)</button>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-pill" id="cake-hud">الكيك: 0 / 5</div>
+    <div class="hud-pill" id="chef-hp-hud" style="display:none;background:rgba(153,27,27,0.92);border-color:#fca5a5;color:#fef2f2;">❤️ صحة الطباخ: 10 / 10</div>
+    <div class="hud-pill" id="weapon-hud">السلاح: لا يوجد</div>
+    <div class="hud-pill" id="diff-hud">الصعوبة: سهل</div>
+    <div class="hud-pill" id="stamina-hud">الطاقة: 100%</div>
+    <div class="hud-pill" id="safe-badge">أنت داخل السيف زون</div>
+    <div class="hud-pill" id="stun-badge">الوحش مشلول (ستن): 4.0s</div>
+    <div class="hud-pill" id="players-hud">الغرفة: room1 — اللاعبون: 1</div>
+  </div>
+
+  <div id="lobby-screen">
+    <div class="lobby-card">
+      <h1 class="lobby-title">CAKE FACTORY — مصنع الكيك</h1>
+      <p class="lobby-sub">ادخل أي غرفة نشطة أو أنشئ غرفة جديدة. الهوست يختار الصعوبة ويبدأ الجولة للجميع.</p>
+
+      <div class="top-row">
+        <input id="server-input" class="field-input" type="text" value="wss://boild-1.onrender.com" placeholder="رابط السيرفر..." />
+        <input id="name-input" class="field-input" type="text" maxlength="16" placeholder="اكتب اسمك هنا..." />
+      </div>
+
+      <div id="rooms-browser-section" class="rooms-box">
+        <div class="rooms-header">
+          <span>الغرف النشطة حالياً (اضغط للدخول):</span>
+          <span class="rooms-status-tag" id="rooms-status-tag">جاري الاتصال بالسيرفر...</span>
+        </div>
+        <div id="rooms-list">
+          <div class="rooms-empty">لا توجد غرف نشطة حالياً — اكتب اسم غرفة بالأسفل وأنشئ غرفتك.</div>
+        </div>
+        <div class="room-create-row">
+          <input id="room-input" class="field-input" type="text" maxlength="16" value="room1" placeholder="اسم الغرفة..." />
+          <button id="enter-room-btn" class="enter-room-btn" type="button">دخول الغرفة</button>
+        </div>
+      </div>
+
+      <div id="room-waiting-panel">
+        <div class="waiting-top">
+          <span id="waiting-room-title">الغرفة: room1</span>
+          <span id="role-badge" class="host-badge">أنت الهوست (المضيف)</span>
+        </div>
+
+        <div class="room-players-chips" id="waiting-players-list"></div>
+
+        <div class="diff-grid" id="diff-grid">
+          <button type="button" class="diff-btn active" data-diff="easy">
+            <span class="diff-name">سهل</span>
+            <span class="diff-desc">المطلوب 5 كيكات (6 بالماب) • 2 سيف زون</span>
+          </button>
+          <button type="button" class="diff-btn" data-diff="medium">
+            <span class="diff-name">متوسط</span>
+            <span class="diff-desc">المطلوب 7 كيكات (8 بالماب) • ماب أكبر • 1 سيف زون</span>
+          </button>
+          <button type="button" class="diff-btn" data-diff="impossible">
+            <span class="diff-name">مستحيل</span>
+            <span class="diff-desc">المطلوب 15 كيكة • وحش سريع جداً • 2 سيف زون • أطول وأصعب</span>
+          </button>
+        </div>
+
+        <div class="waiting-actions">
+          <button id="start-match-btn" type="button">ابدأ اللعبة الآن (مع الصوت)</button>
+          <button id="leave-room-btn" type="button">خروج</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <div id="stick-zone">
+      <div id="stick-knob"></div>
+    </div>
+    <div class="action-btns">
+      <button id="fire-btn" class="touch-btn" type="button">إطلاق ستن ⚡</button>
+      <button id="sprint-btn" class="touch-btn" type="button">بوست</button>
+    </div>
+  </div>
+
+  <div id="death-jumpscare">
+    <div id="chef-face">
+      <div class="chef-hat-scare"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="mustache"></div>
+      <div class="mouth"></div>
+    </div>
+  </div>
+
+  
+  <div id="victory-cutscene">
+    <div class="cutscene-badge">🎬 مشهد النهاية السنيمائي</div>
+    <h2 class="cutscene-title">حفلة تقطيع كيكة الطباخ! 🍰😂</h2>
+    <div class="cutscene-caption" id="cutscene-caption">أنا واللاعبين اللي معي نجهز السكاكين...</div>
+    <div class="cutscene-stage bloody-finale" id="cutscene-stage">
+      <div class="cs-wall-splat" style="width:95px;height:95px;top:18px;left:24px;"></div>
+      <div class="cs-wall-splat" style="width:120px;height:120px;top:30px;right:28px;"></div>
+      <div class="cs-wall-splat" style="width:75px;height:75px;top:105px;left:45%;"></div>
+      <div class="cutscene-players-row" id="cutscene-players-row"></div>
+      <div class="cs-cake-wrap" id="cs-cake-wrap">
+        <div class="cs-slice-popup" id="cs-slice-popup">🍰🔪 أحلى قطعة كيك!</div>
+        <div class="cs-chef-head carried" id="cs-chef-head">
+          <div class="cs-chef-hat"></div>
+          <div class="cs-chef-eyes"><span>✕</span><span>✕</span></div>
+          <div class="cs-chef-mouth"></div>
+          <div class="cs-blood-drip" style="left:12px;"></div>
+          <div class="cs-blood-drip" style="left:25px;animation-delay:0.25s;"></div>
+          <div class="cs-blood-drip" style="left:36px;animation-delay:0.5s;"></div>
+        </div>
+        <div class="cs-cake-top"></div>
+        <div class="cs-cake-base"></div>
+        <div class="cs-plate"></div>
+      </div>
+      <div class="cs-blood-puddle"></div>
+      <div class="cs-cut-line" id="cs-cut-line"></div>
+      <div class="cutscene-table bloody-table"></div>
+    </div>
+    <button id="skip-cutscene-btn" type="button">تخطي المشهد وعرض النتيجة</button>
+  </div>
+
+  <div id="end-banner">
+    <div class="end-box">
+      <h2 class="end-title" id="end-title">انتهت الجولة</h2>
+      <p class="end-sub" id="end-sub"></p>
+      <button class="retry-btn" id="retry-btn" type="button">العودة للغرفة</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("game-canvas");
+      const redEdgesEl = document.getElementById("monster-red-edges");
+      const safeEdgesEl = document.getElementById("safezone-edges");
+      const lookZoneEl = document.getElementById("look-zone");
+      const hudEl = document.getElementById("hud");
+      const cakeHudEl = document.getElementById("cake-hud");
+      const diffHudEl = document.getElementById("diff-hud");
+      const weaponHudEl = document.getElementById("weapon-hud");
+      const chefHpHudEl = document.getElementById("chef-hp-hud");
+      const staminaHudEl = document.getElementById("stamina-hud");
+      const safeBadgeEl = document.getElementById("safe-badge");
+      const stunBadgeEl = document.getElementById("stun-badge");
+      const crosshairEl = document.getElementById("crosshair");
+      const fireBtn = document.getElementById("fire-btn");
+      const eventBannerEl = document.getElementById("event-banner");
+      const secretToastEl = document.getElementById("secret-toast");
+      const stunFlashEl = document.getElementById("stun-flash");
+      const playersHudEl = document.getElementById("players-hud");
+
+      const lobbyEl = document.getElementById("lobby-screen");
+      const serverInput = document.getElementById("server-input");
+      const nameInput = document.getElementById("name-input");
+      const roomInput = document.getElementById("room-input");
+      const roomsBrowserSection = document.getElementById("rooms-browser-section");
+      const roomsListEl = document.getElementById("rooms-list");
+      const roomsStatusTagEl = document.getElementById("rooms-status-tag");
+      const enterRoomBtn = document.getElementById("enter-room-btn");
+
+      const waitingPanelEl = document.getElementById("room-waiting-panel");
+      const waitingRoomTitleEl = document.getElementById("waiting-room-title");
+      const roleBadgeEl = document.getElementById("role-badge");
+      const waitingPlayersListEl = document.getElementById("waiting-players-list");
+      const diffBtns = Array.from(document.querySelectorAll(".diff-btn"));
+      const startMatchBtn = document.getElementById("start-match-btn");
+      const leaveRoomBtn = document.getElementById("leave-room-btn");
+
+      const touchControlsEl = document.getElementById("touch-controls");
+      const stickZone = document.getElementById("stick-zone");
+      const stickKnob = document.getElementById("stick-knob");
+      const sprintBtn = document.getElementById("sprint-btn");
+      const deathScareEl = document.getElementById("death-jumpscare");
+      const chefFaceEl = document.getElementById("chef-face");
+      const endBannerEl = document.getElementById("end-banner");
+      const endTitleEl = document.getElementById("end-title");
+      const endSubEl = document.getElementById("end-sub");
+      const retryBtn = document.getElementById("retry-btn");
+
+      const DIFFICULTIES = {
+        easy: {
+          label: "سهل",
+          worldSize: 74,
+          targetCakes: 5,
+          totalCakes: 6,
+          safeZones: 2,
+          chefSpeed: 5.4,
+          playerWalk: 7.4,
+          playerSprint: 11.2
+        },
+        medium: {
+          label: "متوسط",
+          worldSize: 108,
+          targetCakes: 7,
+          totalCakes: 8,
+          safeZones: 1,
+          chefSpeed: 6.2,
+          playerWalk: 7.6,
+          playerSprint: 11.5
+        },
+        impossible: {
+          label: "مستحيل",
+          worldSize: 184,
+          targetCakes: 15,
+          totalCakes: 16,
+          safeZones: 2,
+          chefSpeed: 8.6,
+          playerWalk: 8.1,
+          playerSprint: 12.4
+        }
+      };
+
+      const WALL_HEIGHT = 6.0;
+
+      let state = {
+        inRoom: false,
+        isHost: true,
+        difficulty: "easy",
+        playing: false,
+        dead: false,
+        won: false,
+        inSafeZone: false,
+        cakesCollected: 0,
+        targetCakes: 5,
+        worldSize: 74,
+        stamina: 100,
+        sprinting: false,
+        spotted: false,
+        playerId: "p_" + Math.random().toString(36).slice(2, 8),
+        joinedAt: Date.now(),
+        playerName: "Player",
+        roomName: "room1",
+        hasWeapon: false,
+        weaponAmmo: 0,
+        weaponStunMs: 4000,
+        weaponLabel: "",
+        weaponType: "stun",
+        bossPhase: false,
+        chefHp: 10,
+        chefMaxHp: 10,
+        monsterStunUntil: 0,
+        eventType: null,
+        eventUntil: 0,
+        nextEventAt: 0,
+        inSecretRoomIndex: -1,
+        secretToastUntil: 0,
+        stunFlashUntil: 0,
+        player: { x: 10, z: 10, r: 0.75, yaw: 0, pitch: 0 },
+        monster: { x: 62, z: 62, r: 1.05, speed: 5.4 },
+        walls: [],
+        safeZones: [],
+        secretRooms: [],
+        cakes: [],
+        weapons: [],
+        remotePlayers: {},
+        activeRooms: {},
+        isAdmin: false,
+        adminGodMode: false,
+        adminInfStamina: false,
+        adminSuperSpeed: false,
+        frozenUntil: 0,
+        harmlessScareUntil: 0,
+        reverseControlsUntil: 0,
+        creepyFogUntil: 0,
+        tempBoostUntil: 0
+      };
+
+      let keys = {};
+      let moveVec = { x: 0, y: 0 };
+      let socket = null;
+      let wsConnected = false;
+      let heartbeatTimer = null;
+      let lastSyncTime = 0;
+      let deathScareTimeout = null;
+      let audioCtx = null;
+      let lobbyAngle = 0;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1b0e15);
+      scene.fog = new THREE.FogExp2(0x1f1018, 0.026);
+
+      const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 220);
+
+      const ambientLight = new THREE.AmbientLight(0xffd6e7, 0.9);
+      scene.add(ambientLight);
+
+      const hemiLight = new THREE.HemisphereLight(0xfff0f6, 0x3b1d2b, 0.85);
+      scene.add(hemiLight);
+
+      const playerLight = new THREE.PointLight(0xfff1f5, 2.2, 24, 1.3);
+      scene.add(playerLight);
+
+      const mapGroup = new THREE.Group();
+      scene.add(mapGroup);
+
+      function makeFactoryFloorTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 256;
+        const g = c.getContext("2d");
+        const tile = 64;
+        for (let y = 0; y < 256; y += tile) {
+          for (let x = 0; x < 256; x += tile) {
+            const even = ((x / tile) + (y / tile)) % 2 === 0;
+            g.fillStyle = even ? "#f8fafc" : "#f472b6";
+            g.fillRect(x, y, tile, tile);
+            g.strokeStyle = "rgba(131, 24, 67, 0.18)";
+            g.lineWidth = 2;
+            g.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function makeFactoryWallTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 256;
+        const g = c.getContext("2d");
+        g.fillStyle = "#fce7f3";
+        g.fillRect(0, 0, 256, 256);
+
+        // خطوط وردية وكريمية مثل مصنع حلويات
+        g.fillStyle = "#f9a8d4";
+        for (let x = 0; x < 256; x += 32) {
+          g.fillRect(x, 0, 14, 256);
+        }
+
+        // شريط معدني سفلي للمصنع
+        g.fillStyle = "#64748b";
+        g.fillRect(0, 214, 256, 42);
+        g.fillStyle = "#fbbf24";
+        for (let x = 0; x < 256; x += 32) {
+          g.fillRect(x, 214, 16, 8);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      const floorTex = makeFactoryFloorTexture();
+      const wallTex = makeFactoryWallTexture();
+
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: 0.42,
+        metalness: 0.12
+      });
+
+      const ceilingMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        roughness: 0.75,
+        metalness: 0.25
+      });
+
+      const wallMat = new THREE.MeshStandardMaterial({
+        map: wallTex,
+        roughness: 0.55,
+        metalness: 0.1
+      });
+
+      const machineBodyMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        roughness: 0.35,
+        metalness: 0.65
+      });
+
+      const beltMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.85,
+        metalness: 0.1
+      });
+
+      const frostingMat = new THREE.MeshStandardMaterial({
+        color: 0xf43f5e,
+        emissive: 0x4c0519,
+        roughness: 0.3
+      });
+
+      function createDetailedCakeMesh() {
+        const g = new THREE.Group();
+
+        // طبق ذهبي فاخر تحت الكيكة
+        const plate = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.82, 0.72, 0.08, 24),
+          new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.7, roughness: 0.25 })
+        );
+        plate.position.y = 0.28;
+        g.add(plate);
+
+        // الطبقة السفلية للكيكة (فانيليا وكريمة)
+        const tier1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.64, 0.68, 0.36, 24),
+          new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 })
+        );
+        tier1.position.y = 0.48;
+        g.add(tier1);
+
+        // طبقة كريمة وردية سائلة في الوسط
+        const creamMid = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.66, 0.66, 0.12, 24),
+          new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.3 })
+        );
+        creamMid.position.y = 0.68;
+        g.add(creamMid);
+
+        // الطبقة العلوية للكيكة (شوكولاتة غنية)
+        const tier2 = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.46, 0.5, 0.3, 24),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.4 })
+        );
+        tier2.position.y = 0.86;
+        g.add(tier2);
+
+        // كريمة بيضاء علوية
+        const topIcing = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.48, 0.48, 0.09, 24),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 })
+        );
+        topIcing.position.y = 1.03;
+        g.add(topIcing);
+
+        // حبات كرز وفراولة حول الحافة
+        const berryMat = new THREE.MeshStandardMaterial({
+          color: 0xe11d48,
+          emissive: 0x4c0519,
+          roughness: 0.2
+        });
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          const berry = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), berryMat);
+          berry.position.set(Math.cos(ang) * 0.34, 1.11, Math.sin(ang) * 0.34);
+          g.add(berry);
+        }
+
+        // شمعة مضيئة في القمة
+        const candle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.04, 0.26, 10),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 })
+        );
+        candle.position.y = 1.18;
+        g.add(candle);
+
+        const flame = new THREE.Mesh(
+          new THREE.SphereGeometry(0.06, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        flame.scale.set(0.75, 1.45, 0.75);
+        flame.position.y = 1.35;
+        g.add(flame);
+
+
+
+        return g;
+      }
+
+      function createEvilChef3D() {
+        const group = new THREE.Group();
+
+        const coatMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+        const apronMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.65 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2a898, roughness: 0.5 });
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.18 });
+
+        // ساقا الطباخ
+        const legGeo = new THREE.CylinderGeometry(0.14, 0.11, 1.15, 12);
+        const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+        leftLeg.position.set(-0.24, 0.58, 0);
+        group.add(leftLeg);
+
+        const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+        rightLeg.position.set(0.24, 0.58, 0);
+        group.add(rightLeg);
+
+        // جسم الطباخ (بدلة شيف بيضاء + مريلة حمراء)
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.35, 16), coatMat);
+        torso.position.set(0, 1.75, 0);
+        group.add(torso);
+
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.15, 0.12), apronMat);
+        apron.position.set(0, 1.62, 0.42);
+        group.add(apron);
+
+        // أزرار بدلة الطباخ
+        const btnMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+        for (let b = 0; b < 3; b++) {
+          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), btnMat);
+          btn.position.set(0.14, 2.15 - b * 0.22, 0.45);
+          group.add(btn);
+        }
+
+        // ذراع يسرى
+        const armGeo = new THREE.CylinderGeometry(0.11, 0.09, 1.15, 12);
+        const leftArm = new THREE.Mesh(armGeo, coatMat);
+        leftArm.position.set(-0.56, 1.75, 0.08);
+        leftArm.rotation.z = -0.15;
+        group.add(leftArm);
+
+        // ذراع يمنى تحمل ساطور تقطيع الكيك الضخم
+        const rightArmGroup = new THREE.Group();
+        rightArmGroup.position.set(0.56, 2.22, 0.08);
+        group.add(rightArmGroup);
+
+        const rightArm = new THREE.Mesh(armGeo, coatMat);
+        rightArm.position.set(0, -0.48, 0.14);
+        rightArm.rotation.x = -0.45;
+        rightArmGroup.add(rightArm);
+
+        const cleaverHandle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 0.35, 8),
+          new THREE.MeshStandardMaterial({ color: 0x451a03 })
+        );
+        cleaverHandle.position.set(0, -0.92, 0.44);
+        cleaverHandle.rotation.x = Math.PI / 2;
+        rightArmGroup.add(cleaverHandle);
+
+        const cleaverBlade = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.28, 0.62), metalMat);
+        cleaverBlade.position.set(0, -0.88, 0.85);
+        rightArmGroup.add(cleaverBlade);
+
+        // رأس الطباخ + الشارب + قبعة الشيف البيضاء العالية
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 2.78, 0.04);
+        group.add(headGroup);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 16), skinMat);
+        head.scale.set(0.92, 1.12, 0.95);
+        headGroup.add(head);
+
+        // قبعة الشيف
+        const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.41, 0.24, 18), apronMat);
+        hatBand.position.set(0, 0.38, 0);
+        headGroup.add(hatBand);
+
+        const hatPuff = new THREE.Mesh(new THREE.SphereGeometry(0.52, 18, 16), coatMat);
+        hatPuff.scale.set(1.05, 0.88, 1.05);
+        hatPuff.position.set(0, 0.72, 0);
+        headGroup.add(hatPuff);
+
+        // شارب أسود عريض وعيون غاضبة
+        const mustache = new THREE.Mesh(
+          new THREE.BoxGeometry(0.46, 0.09, 0.12),
+          new THREE.MeshStandardMaterial({ color: 0x111827 })
+        );
+        mustache.position.set(0, -0.08, 0.39);
+        headGroup.add(mustache);
+
+        const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+        for (const side of [-1, 1]) {
+          const ew = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), eyeWhite);
+          ew.position.set(side * 0.15, 0.08, 0.36);
+          headGroup.add(ew);
+
+          const pu = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), pupilMat);
+          pu.position.set(side * 0.15, 0.08, 0.44);
+          headGroup.add(pu);
+        }
+
+        const chefGlow = new THREE.PointLight(0xff2a55, 1.9, 15, 1.5);
+        chefGlow.position.set(0, 3.2, 0.9);
+        group.add(chefGlow);
+
+        group.userData = { leftLeg, rightLeg, leftArm, rightArmGroup, headGroup };
+        return group;
+      }
+
+      const monsterMesh = createEvilChef3D();
+      scene.add(monsterMesh);
+
+      const stunHalo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.68, 0.08, 10, 28),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      stunHalo.rotation.x = Math.PI / 2;
+      stunHalo.position.set(0, 3.65, 0);
+      stunHalo.visible = false;
+      monsterMesh.add(stunHalo);
+
+      let cakeMeshes = [];
+      let weaponMeshes = [];
+      let activeLaserBeams = [];
+
+      function createStunBlasterMesh(isSuper7s) {
+        const g = new THREE.Group();
+        const padColor = isSuper7s ? 0xa855f7 : 0x0284c7;
+        const padEmissive = isSuper7s ? 0x6b21a8 : 0x0369a1;
+        const coreColor = isSuper7s ? 0xfbbf24 : 0x38bdf8;
+        const coreEmissive = isSuper7s ? 0xd97706 : 0x0284c7;
+
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65, 0.75, 0.08, 20),
+          new THREE.MeshStandardMaterial({
+            color: padColor,
+            emissive: padEmissive,
+            roughness: 0.3
+          })
+        );
+        pad.position.y = 0.05;
+        g.add(pad);
+
+        const gunGroup = new THREE.Group();
+        gunGroup.position.y = 0.95;
+
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          metalness: 0.75,
+          roughness: 0.25
+        });
+        const neonBlueMat = new THREE.MeshStandardMaterial({
+          color: coreColor,
+          emissive: coreEmissive,
+          roughness: 0.2
+        });
+
+        const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.92), bodyMat);
+        barrel.position.set(0, 0.06, 0.1);
+        gunGroup.add(barrel);
+
+        const core = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.65), neonBlueMat);
+        core.position.set(0, 0.08, 0.12);
+        gunGroup.add(core);
+
+        const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), neonBlueMat);
+        muzzle.rotation.x = Math.PI / 2;
+        muzzle.position.set(0, 0.06, 0.6);
+        gunGroup.add(muzzle);
+
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.18), bodyMat);
+        grip.position.set(0, -0.18, -0.18);
+        grip.rotation.x = 0.28;
+        gunGroup.add(grip);
+
+        g.add(gunGroup);
+        g.userData = { gunGroup };
+
+
+
+        return g;
+      }
+
+      function spawnLaserBeam3D(startPos, endPos) {
+        const dist = startPos.distanceTo(endPos);
+        if (dist < 0.1) return;
+        const mid = new THREE.Vector3().addVectors(startPos, endPos).multiplyScalar(0.5);
+        const beamGeo = new THREE.CylinderGeometry(0.06, 0.06, dist, 8);
+        const beamMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+        const beam = new THREE.Mesh(beamGeo, beamMat);
+        beam.position.copy(mid);
+        beam.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          new THREE.Vector3().subVectors(endPos, startPos).normalize()
+        );
+        scene.add(beam);
+        activeLaserBeams.push({ mesh: beam, expiresAt: performance.now() + 220 });
+      }
+
+      function playStunShotAudio() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const now = actx.currentTime;
+          const osc = actx.createOscillator();
+          const gain = actx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(1250, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.26);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(actx.destination);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        } catch (_) {}
+      }
+
+      function playSecretChimeAudio(isSuperWeapon) {
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const now = actx.currentTime;
+          const notes = isSuperWeapon ? [660, 880, 1174.66] : [523.25, 783.99];
+          notes.forEach((freq, idx) => {
+            const osc = actx.createOscillator();
+            const g = actx.createGain();
+            osc.type = "triangle";
+            const t0 = now + idx * 0.08;
+            osc.frequency.setValueAtTime(freq, t0);
+            g.gain.setValueAtTime(0.16, t0);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+            osc.connect(g);
+            g.connect(actx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.25);
+          });
+        } catch (_) {}
+      }
+
+      function triggerStunImpactFx(nowMs) {
+        state.stunFlashUntil = nowMs + 340;
+        stunFlashEl.classList.add("active");
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const t = actx.currentTime;
+          const zap = actx.createOscillator();
+          const g = actx.createGain();
+          zap.type = "square";
+          zap.frequency.setValueAtTime(420, t);
+          zap.frequency.exponentialRampToValueAtTime(1980, t + 0.08);
+          zap.frequency.exponentialRampToValueAtTime(290, t + 0.22);
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          zap.connect(g);
+          g.connect(actx.destination);
+          zap.start(t);
+          zap.stop(t + 0.25);
+        } catch (_) {}
+      }
+
+      function buildFactoryMapForDifficulty(diffKey) {
+        const cfg = DIFFICULTIES[diffKey] || DIFFICULTIES.easy;
+        const size = cfg.worldSize;
+        state.worldSize = size;
+        state.targetCakes = cfg.targetCakes;
+        state.monster.speed = cfg.chefSpeed;
+
+        while (mapGroup.children.length > 0) {
+          mapGroup.remove(mapGroup.children[0]);
+        }
+        cakeMeshes = [];
+        weaponMeshes = [];
+        state.walls = [];
+        state.safeZones = [];
+        state.secretRooms = [];
+        state.weapons = [];
+
+        floorTex.repeat.set(Math.round(size / 3), Math.round(size / 3));
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.set(size / 2, 0, size / 2);
+        mapGroup.add(floor);
+
+        const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(size, size), ceilingMat);
+        ceiling.rotation.x = Math.PI / 2;
+        ceiling.position.set(size / 2, WALL_HEIGHT, size / 2);
+        mapGroup.add(ceiling);
+
+        // جدران المصنع الخارجية
+        const borders = [
+          { x: size / 2, z: 0.75, w: size, d: 1.5 },
+          { x: size / 2, z: size - 0.75, w: size, d: 1.5 },
+          { x: 0.75, z: size / 2, w: 1.5, d: size },
+          { x: size - 0.75, z: size / 2, w: 1.5, d: size }
+        ];
+        for (const b of borders) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, WALL_HEIGHT, b.d), wallMat);
+          m.position.set(b.x, WALL_HEIGHT / 2, b.z);
+          mapGroup.add(m);
+        }
+
+        // توليد جدران داخلية وخطوط إنتاج وسيور كيك متناسبة مع حجم الماب
+        const step = 24;
+        let toggle = 0;
+        for (let gx = 16; gx < size - 18; gx += step) {
+          for (let gz = 16; gz < size - 18; gz += step) {
+            toggle++;
+            if (toggle % 2 === 0) {
+              const w = 13;
+              const d = 1.6;
+              state.walls.push({ x: gx, z: gz, w, d });
+              const wm = new THREE.Mesh(new THREE.BoxGeometry(w, WALL_HEIGHT, d), wallMat);
+              wm.position.set(gx + w / 2, WALL_HEIGHT / 2, gz + d / 2);
+              mapGroup.add(wm);
+
+              // خط سير إنتاج الكيك بجانب الجدار
+              const belt = new THREE.Mesh(new THREE.BoxGeometry(w - 2, 1.05, 1.4), beltMat);
+              belt.position.set(gx + w / 2, 0.52, gz + 2.4);
+              mapGroup.add(belt);
+            } else {
+              const w = 1.6;
+              const d = 13;
+              state.walls.push({ x: gx, z: gz, w, d });
+              const wm = new THREE.Mesh(new THREE.BoxGeometry(w, WALL_HEIGHT, d), wallMat);
+              wm.position.set(gx + w / 2, WALL_HEIGHT / 2, gz + d / 2);
+              mapGroup.add(wm);
+
+              // خزان كريمة وردية في المصنع
+              const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 3.6, 16), machineBodyMat);
+              tank.position.set(gx + 3.0, 1.8, gz + d / 2);
+              mapGroup.add(tank);
+
+              const tankBand = new THREE.Mesh(new THREE.CylinderGeometry(1.34, 1.34, 0.9, 16), frostingMat);
+              tankBand.position.set(gx + 3.0, 2.2, gz + d / 2);
+              mapGroup.add(tankBand);
+            }
+          }
+        }
+
+        // إضاءة نيون وردية/بيضاء في سقف المصنع
+        const neonMat = new THREE.MeshBasicMaterial({ color: 0xffe4e6 });
+        const neonStep = size > 130 ? 32 : 24;
+        for (let lx = 14; lx < size - 8; lx += neonStep) {
+          for (let lz = 14; lz < size - 8; lz += neonStep) {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 1.2), neonMat);
+            p.position.set(lx, WALL_HEIGHT - 0.08, lz);
+            mapGroup.add(p);
+          }
+        }
+
+        // إنشاء مناطق السيف زون حسب الصعوبة (سهل: 2، متوسط: 1، مستحيل: 0)
+        const safeCandidates = [
+          { x: 11, z: size - 11, r: 4.6 },
+          { x: size - 11, z: 11, r: 4.6 }
+        ];
+        for (let s = 0; s < cfg.safeZones; s++) {
+          const sz = safeCandidates[s];
+          state.safeZones.push(sz);
+
+          const pad = new THREE.Mesh(
+            new THREE.CylinderGeometry(sz.r, sz.r, 0.08, 28),
+            new THREE.MeshStandardMaterial({
+              color: 0x22c55e,
+              emissive: 0x15803d,
+              roughness: 0.3
+            })
+          );
+          pad.position.set(sz.x, 0.04, sz.z);
+          mapGroup.add(pad);
+
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(sz.r, 0.12, 10, 32),
+            new THREE.MeshBasicMaterial({ color: 0x86efac })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(sz.x, 0.14, sz.z);
+          mapGroup.add(ring);
+
+
+        }
+
+        // توزيع الكيكات في الماب حسب العدد المحدد للصعوبة (سهل: 6، متوسط: 8، مستحيل: 11)
+        const cakePositions = [];
+        const rings = 3;
+        let idxCount = 0;
+        while (cakePositions.length < cfg.totalCakes && idxCount < 60) {
+          idxCount++;
+          const angle = (cakePositions.length / cfg.totalCakes) * Math.PI * 2 + 0.45;
+          const radiusFrac = 0.24 + ((cakePositions.length % rings) * 0.11);
+          let cx = size * 0.5 + Math.cos(angle) * (size * radiusFrac);
+          let cz = size * 0.5 + Math.sin(angle) * (size * radiusFrac);
+          cx = Math.max(7, Math.min(size - 7, cx));
+          cz = Math.max(7, Math.min(size - 7, cz));
+
+          if (collidesWithWall3D(cx, cz, 1.4)) {
+            cx = Math.max(7, Math.min(size - 7, cx + 3.5));
+            cz = Math.max(7, Math.min(size - 7, cz + 3.5));
+          }
+          cakePositions.push({ x: cx, z: cz });
+        }
+
+        state.cakes = cakePositions.map((pos, idx) => {
+          const mesh = createDetailedCakeMesh();
+          mesh.position.set(pos.x, 0, pos.z);
+          mapGroup.add(mesh);
+          cakeMeshes.push(mesh);
+          return { id: idx, x: pos.x, z: pos.z, collected: false };
+        });
+
+        // بناء غرفتين سريتين ملصقتين بالجدار الخارجي وباب صغير
+        const secretWallMat = new THREE.MeshStandardMaterial({
+          color: 0x7e22ce,
+          emissive: 0x3b0764,
+          roughness: 0.35,
+          metalness: 0.35
+        });
+        const secretTrimMat = new THREE.MeshStandardMaterial({
+          color: 0xfacc15,
+          emissive: 0x854d0e,
+          roughness: 0.25,
+          metalness: 0.6
+        });
+        const secretFloorMat = new THREE.MeshStandardMaterial({
+          color: 0x2e1065,
+          emissive: 0x1e1b4b,
+          roughness: 0.4
+        });
+
+        const roomW = 8.4;
+        const roomD = 7.6;
+        const wallT = 1.05;
+        const doorOpeningW = 2.05; // باب صغير يمر منه اللاعب بسهولة
+
+        // الغرفة 1 ملصقة بالجدار الشمالي (z = 1.5) والغرفة 2 ملصقة بالجدار الجنوبي (z = size - 1.5)
+        const roomSpecs = [
+          { cx: size * 0.36, cz: 1.5 + roomD / 2, doorSide: "south" },
+          { cx: size * 0.64, cz: size - 1.5 - roomD / 2, doorSide: "north" }
+        ];
+
+        roomSpecs.forEach((rs) => {
+          const halfW = roomW / 2;
+          const halfD = roomD / 2;
+          state.secretRooms.push({ x: rs.cx, z: rs.cz, r: 3.5 });
+
+          // أرضية مميزة للغرفة السرية
+          const sFloor = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), secretFloorMat);
+          sFloor.rotation.x = -Math.PI / 2;
+          sFloor.position.set(rs.cx, 0.03, rs.cz);
+          mapGroup.add(sFloor);
+
+          // شريط علوي ذهبي لتمييز الغرفة السرية
+          const topBeacon = new THREE.Mesh(new THREE.BoxGeometry(roomW + 0.3, 0.4, roomD + 0.3), secretTrimMat);
+          topBeacon.position.set(rs.cx, WALL_HEIGHT - 0.22, rs.cz);
+          mapGroup.add(topBeacon);
+
+          // الجدار الأيسر والأيمن
+          state.walls.push({ x: rs.cx - halfW - wallT / 2, z: rs.cz - halfD, w: wallT, d: roomD });
+          const wLeft = new THREE.Mesh(new THREE.BoxGeometry(wallT, WALL_HEIGHT, roomD), secretWallMat);
+          wLeft.position.set(rs.cx - halfW, WALL_HEIGHT / 2, rs.cz);
+          mapGroup.add(wLeft);
+
+          state.walls.push({ x: rs.cx + halfW - wallT / 2, z: rs.cz - halfD, w: wallT, d: roomD });
+          const wRight = new THREE.Mesh(new THREE.BoxGeometry(wallT, WALL_HEIGHT, roomD), secretWallMat);
+          wRight.position.set(rs.cx + halfW, WALL_HEIGHT / 2, rs.cz);
+          mapGroup.add(wRight);
+
+          // جدار الباب الصغير المواجه لداخل المصنع
+          const frontIsSouth = rs.doorSide === "south";
+          const doorZ = frontIsSouth ? rs.cz + halfD : rs.cz - halfD;
+          const segW = Math.max(1.2, (roomW - doorOpeningW) / 2);
+
+          state.walls.push({ x: rs.cx - halfW, z: doorZ - wallT / 2, w: segW, d: wallT });
+          const pLeft = new THREE.Mesh(new THREE.BoxGeometry(segW, WALL_HEIGHT, wallT), secretTrimMat);
+          pLeft.position.set(rs.cx - halfW + segW / 2, WALL_HEIGHT / 2, doorZ);
+          mapGroup.add(pLeft);
+
+          state.walls.push({ x: rs.cx + halfW - segW, z: doorZ - wallT / 2, w: segW, d: wallT });
+          const pRight = new THREE.Mesh(new THREE.BoxGeometry(segW, WALL_HEIGHT, wallT), secretTrimMat);
+          pRight.position.set(rs.cx + halfW - segW / 2, WALL_HEIGHT / 2, doorZ);
+          mapGroup.add(pRight);
+
+          // عتبة علوية صغيرة فوق الباب الصغير لتحديد المدخل
+          const lintel = new THREE.Mesh(
+            new THREE.BoxGeometry(doorOpeningW, 1.35, wallT),
+            secretWallMat
+          );
+          lintel.position.set(rs.cx, WALL_HEIGHT - 0.675, doorZ);
+          mapGroup.add(lintel);
+        });
+
+        // توزيع 3 أسلحة ستن عادية (4 ثواني) + سلاحين خاصين داخل الغرفتين السريتين (7 ثواني)
+        const weaponSpecs = [
+          { x: size * 0.22, z: size * 0.78, stunMs: 4000, isSuper7s: false, label: "صاعق (4 ث)" },
+          { x: size * 0.78, z: size * 0.22, stunMs: 4000, isSuper7s: false, label: "صاعق (4 ث)" },
+          { x: size * 0.50, z: size * 0.50, stunMs: 4000, isSuper7s: false, label: "صاعق (4 ث)" },
+          { x: roomSpecs[0].cx, z: roomSpecs[0].cz, stunMs: 7000, isSuper7s: true, label: "صاعق سري (7 ث)" },
+          { x: roomSpecs[1].cx, z: roomSpecs[1].cz, stunMs: 7000, isSuper7s: true, label: "صاعق سري (7 ث)" }
+        ];
+
+        state.weapons = weaponSpecs.map((wp, idx) => {
+          let wx = Math.max(7, Math.min(size - 7, wp.x));
+          let wz = Math.max(7, Math.min(size - 7, wp.z));
+          if (!wp.isSuper7s && collidesWithWall3D(wx, wz, 1.4)) {
+            wx = Math.max(7, Math.min(size - 7, wx + 4.0));
+            wz = Math.max(7, Math.min(size - 7, wz - 4.0));
+          }
+          const wMesh = createStunBlasterMesh(wp.isSuper7s);
+          wMesh.position.set(wx, 0, wz);
+          mapGroup.add(wMesh);
+          weaponMeshes.push(wMesh);
+          return { id: idx, x: wx, z: wz, taken: false, stunMs: wp.stunMs, label: wp.label };
+        });
+      }
+
+      const remotePlayerMeshes = {};
+      const PLAYER_COLORS = [0x38bdf8, 0xfbbf24, 0x34d399, 0xa78bfa, 0xfb7185, 0xf97316];
+
+      function makePlayerNameSprite(nameText) {
+        const canvasTag = document.createElement("canvas");
+        canvasTag.width = 256;
+        canvasTag.height = 64;
+        const ctx = canvasTag.getContext("2d");
+        ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+        ctx.beginPath();
+        ctx.roundRect(12, 10, 232, 44, 12);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 24px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText((nameText || "لاعب").slice(0, 14), 128, 33);
+
+        const tex = new THREE.CanvasTexture(canvasTag);
+        const sprMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sprite = new THREE.Sprite(sprMat);
+        sprite.scale.set(1.9, 0.48, 1);
+        sprite.position.set(0, 2.38, 0);
+        return sprite;
+      }
+
+      function createHumanPlayerMesh(rp) {
+        const group = new THREE.Group();
+
+        let hash = 0;
+        const idStr = String(rp.id || "p");
+        for (let i = 0; i < idStr.length; i++) {
+          hash = (hash * 31 + idStr.charCodeAt(i)) | 0;
+        }
+        const shirtHex = PLAYER_COLORS[Math.abs(hash) % PLAYER_COLORS.length];
+
+        const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.5 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.5 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x1f1618, roughness: 0.8 });
+
+        // الساقان والأحذية
+        const legGeo = new THREE.BoxGeometry(0.18, 0.68, 0.18);
+        const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+        leftLeg.position.set(-0.13, 0.42, 0);
+        group.add(leftLeg);
+
+        const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+        rightLeg.position.set(0.13, 0.42, 0);
+        group.add(rightLeg);
+
+        const shoeGeo = new THREE.BoxGeometry(0.2, 0.1, 0.28);
+        const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+        leftShoe.position.set(-0.13, 0.06, 0.04);
+        group.add(leftShoe);
+
+        const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+        rightShoe.position.set(0.13, 0.06, 0.04);
+        group.add(rightShoe);
+
+        // الجذع (تيشيرت اللاعب)
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.66, 0.28), shirtMat);
+        torso.position.set(0, 1.08, 0);
+        group.add(torso);
+
+        // الذراعان
+        const armGeo = new THREE.BoxGeometry(0.15, 0.6, 0.16);
+        const leftArm = new THREE.Mesh(armGeo, shirtMat);
+        leftArm.position.set(-0.35, 1.08, 0);
+        group.add(leftArm);
+
+        const rightArm = new THREE.Mesh(armGeo, shirtMat);
+        rightArm.position.set(0.35, 1.08, 0);
+        group.add(rightArm);
+
+        // الرأس والشعر والعيون
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), skinMat);
+        head.position.set(0, 1.62, 0);
+        group.add(head);
+
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.14, 0.41), hairMat);
+        hair.position.set(0, 1.78, 0);
+        group.add(hair);
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), eyeMat);
+        leftEye.position.set(-0.09, 1.64, 0.19);
+        group.add(leftEye);
+
+        const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), eyeMat);
+        rightEye.position.set(0.09, 1.64, 0.19);
+        group.add(rightEye);
+
+        // لوحة اسم اللاعب فوق رأسه
+        const nameTag = makePlayerNameSprite(rp.name);
+        group.add(nameTag);
+
+        group.userData = {
+          leftLeg,
+          rightLeg,
+          leftArm,
+          rightArm,
+          prevX: rp.x,
+          prevZ: rp.z,
+          walkPhase: 0,
+          labelName: rp.name,
+          nameTag
+        };
+        return group;
+      }
+
+      function syncRemotePlayerMesh(rp) {
+        let g = remotePlayerMeshes[rp.id];
+        if (!g) {
+          g = createHumanPlayerMesh(rp);
+          scene.add(g);
+          remotePlayerMeshes[rp.id] = g;
+        }
+        const ud = g.userData;
+        const dx = rp.x - ud.prevX;
+        const dz = rp.z - ud.prevZ;
+        const movedDist = Math.hypot(dx, dz);
+
+        if (movedDist > 0.01) {
+          g.rotation.y = Math.atan2(dx, dz);
+          ud.walkPhase += movedDist * 3.8;
+          const swing = Math.sin(ud.walkPhase) * 0.55;
+          ud.leftLeg.rotation.x = swing;
+          ud.rightLeg.rotation.x = -swing;
+          ud.leftArm.rotation.x = -swing * 0.8;
+          ud.rightArm.rotation.x = swing * 0.8;
+        } else {
+          ud.leftLeg.rotation.x *= 0.8;
+          ud.rightLeg.rotation.x *= 0.8;
+          ud.leftArm.rotation.x *= 0.8;
+          ud.rightArm.rotation.x *= 0.8;
+        }
+
+        if (rp.name && ud.labelName !== rp.name) {
+          g.remove(ud.nameTag);
+          ud.nameTag = makePlayerNameSprite(rp.name);
+          ud.labelName = rp.name;
+          g.add(ud.nameTag);
+        }
+
+        ud.prevX = rp.x;
+        ud.prevZ = rp.z;
+        g.position.set(rp.x, 0, rp.z);
+      }
+
+      function removeRemotePlayerMesh(id) {
+        const m = remotePlayerMeshes[id];
+        if (m) {
+          scene.remove(m);
+          delete remotePlayerMeshes[id];
+        }
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let bgAudioStarted = false;
+      let bgMasterGain = null;
+      let monsterGain = null;
+      let monsterOsc1 = null;
+      let monsterOsc2 = null;
+      let chaseGain = null;
+      let chasePulseOsc = null;
+      let chaseScreamOsc = null;
+      let lastGroanTime = 0;
+
+      function ensureAudio() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        if (!bgAudioStarted && audioCtx) {
+          setupScarySoundscape(audioCtx);
+        }
+        return audioCtx;
+      }
+
+      function setupScarySoundscape(actx) {
+        if (bgAudioStarted) return;
+        bgAudioStarted = true;
+        try {
+          const now = actx.currentTime;
+
+          // صوت الخلفية المرعب (طنين منخفض مظلم + نغمة متنافرة مخيفة)
+          bgMasterGain = actx.createGain();
+          bgMasterGain.gain.setValueAtTime(0.001, now);
+          bgMasterGain.connect(actx.destination);
+
+          const drone1 = actx.createOscillator();
+          drone1.type = "sawtooth";
+          drone1.frequency.setValueAtTime(42, now);
+
+          const drone2 = actx.createOscillator();
+          drone2.type = "triangle";
+          drone2.frequency.setValueAtTime(63.5, now);
+
+          const eerieHigh = actx.createOscillator();
+          eerieHigh.type = "sine";
+          eerieHigh.frequency.setValueAtTime(587, now);
+
+          const droneFilter = actx.createBiquadFilter();
+          droneFilter.type = "lowpass";
+          droneFilter.frequency.setValueAtTime(175, now);
+
+          const highGain = actx.createGain();
+          highGain.gain.setValueAtTime(0.035, now);
+
+          drone1.connect(droneFilter);
+          drone2.connect(droneFilter);
+          droneFilter.connect(bgMasterGain);
+
+          eerieHigh.connect(highGain);
+          highGain.connect(bgMasterGain);
+
+          drone1.start(now);
+          drone2.start(now);
+          eerieHigh.start(now);
+
+          // صوت الوحش (طباخ الكيك) حسب القرب
+          monsterGain = actx.createGain();
+          monsterGain.gain.setValueAtTime(0.0001, now);
+          monsterGain.connect(actx.destination);
+
+          monsterOsc1 = actx.createOscillator();
+          monsterOsc1.type = "sawtooth";
+          monsterOsc1.frequency.setValueAtTime(88, now);
+
+          monsterOsc2 = actx.createOscillator();
+          monsterOsc2.type = "square";
+          monsterOsc2.frequency.setValueAtTime(124, now);
+
+          const monsterFilter = actx.createBiquadFilter();
+          monsterFilter.type = "bandpass";
+          monsterFilter.frequency.setValueAtTime(240, now);
+          monsterFilter.Q.setValueAtTime(2.5, now);
+
+          monsterOsc1.connect(monsterFilter);
+          monsterOsc2.connect(monsterFilter);
+          monsterFilter.connect(monsterGain);
+
+          monsterOsc1.start(now);
+          monsterOsc2.start(now);
+
+          // صوت المطاردة المرعب (نبضات سريعة + صفير توتر حاد)
+          chaseGain = actx.createGain();
+          chaseGain.gain.setValueAtTime(0.0001, now);
+          chaseGain.connect(actx.destination);
+
+          chasePulseOsc = actx.createOscillator();
+          chasePulseOsc.type = "triangle";
+          chasePulseOsc.frequency.setValueAtTime(95, now);
+
+          chaseScreamOsc = actx.createOscillator();
+          chaseScreamOsc.type = "sawtooth";
+          chaseScreamOsc.frequency.setValueAtTime(740, now);
+
+          const screamGain = actx.createGain();
+          screamGain.gain.setValueAtTime(0.14, now);
+
+          chasePulseOsc.connect(chaseGain);
+          chaseScreamOsc.connect(screamGain);
+          screamGain.connect(chaseGain);
+
+          chasePulseOsc.start(now);
+          chaseScreamOsc.start(now);
+        } catch (_) {}
+      }
+
+      function triggerCreepyChefGroan() {
+        const actx = ensureAudio();
+        if (!actx || !bgAudioStarted) return;
+        const now = actx.currentTime;
+        if (now - lastGroanTime < 2.6) return;
+        lastGroanTime = now;
+        try {
+          const osc = actx.createOscillator();
+          const g = actx.createGain();
+          const f = actx.createBiquadFilter();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(135, now);
+          osc.frequency.exponentialRampToValueAtTime(52, now + 0.65);
+          f.type = "lowpass";
+          f.frequency.setValueAtTime(340, now);
+          g.gain.setValueAtTime(0.16, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+          osc.connect(f);
+          f.connect(g);
+          g.connect(actx.destination);
+          osc.start(now);
+          osc.stop(now + 0.72);
+        } catch (_) {}
+      }
+
+      function updateScaryAudioMix(nowMs, distMonster, isChased) {
+        if (!audioCtx || !bgAudioStarted || audioCtx.state !== "running") return;
+        const t = audioCtx.currentTime;
+
+        // مستوى صوت الخلفية
+        const targetBg = state.playing ? 0.14 : 0.08;
+        if (bgMasterGain) {
+          bgMasterGain.gain.setTargetAtTime(targetBg, t, 0.25);
+        }
+
+        if (!state.playing || state.dead || state.won) {
+          if (monsterGain) monsterGain.gain.setTargetAtTime(0.0001, t, 0.15);
+          if (chaseGain) chaseGain.gain.setTargetAtTime(0.0001, t, 0.12);
+          return;
+        }
+
+        // صوت الوحش يعلو كلما اقترب من اللاعب
+        const maxHearDist = 34;
+        const prox = Math.max(0, Math.min(1, 1 - distMonster / maxHearDist));
+        const mVol = prox > 0.02 ? prox * prox * 0.22 : 0.0001;
+        if (monsterGain) {
+          monsterGain.gain.setTargetAtTime(mVol, t, 0.12);
+        }
+        if (monsterOsc1 && monsterOsc2) {
+          const wobble = Math.sin(nowMs * 0.015) * 14;
+          monsterOsc1.frequency.setTargetAtTime(76 + prox * 55 + wobble, t, 0.08);
+          monsterOsc2.frequency.setTargetAtTime(112 + prox * 85 - wobble, t, 0.08);
+        }
+
+        if (prox > 0.32) {
+          triggerCreepyChefGroan();
+        }
+
+        // صوت المطاردة المرعب عندما يلاحقك الوحش
+        if (isChased) {
+          const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.026);
+          const cVol = 0.12 + pulse * 0.18;
+          if (chaseGain) {
+            chaseGain.gain.setTargetAtTime(cVol, t, 0.06);
+          }
+          if (chasePulseOsc) {
+            chasePulseOsc.frequency.setTargetAtTime(75 + pulse * 85, t, 0.05);
+          }
+          if (chaseScreamOsc) {
+            chaseScreamOsc.frequency.setTargetAtTime(660 + Math.sin(nowMs * 0.02) * 240, t, 0.06);
+          }
+        } else if (chaseGain) {
+          chaseGain.gain.setTargetAtTime(0.0001, t, 0.15);
+        }
+      }
+
+      function playDeathScareAudio() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const now = actx.currentTime;
+          const osc1 = actx.createOscillator();
+          const osc2 = actx.createOscillator();
+          const gain = actx.createGain();
+
+          osc1.type = "sawtooth";
+          osc1.frequency.setValueAtTime(190, now);
+          osc1.frequency.exponentialRampToValueAtTime(1380, now + 0.12);
+          osc1.frequency.exponentialRampToValueAtTime(210, now + 1.3);
+
+          osc2.type = "square";
+          osc2.frequency.setValueAtTime(115, now);
+          osc2.frequency.linearRampToValueAtTime(48, now + 1.25);
+
+          gain.gain.setValueAtTime(0.42, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(actx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 1.35);
+          osc2.stop(now + 1.35);
+        } catch (_) {}
+      }
+
+      function setNetStatusText(txt, colorHex) {
+        if (roomsStatusTagEl) {
+          roomsStatusTagEl.textContent = txt;
+          if (colorHex) roomsStatusTagEl.style.color = colorHex;
+        }
+      }
+
+      function renderActiveRoomsList() {
+        const roomNames = Object.keys(state.activeRooms).filter((r) => state.activeRooms[r] > 0);
+        if (!roomNames.length) {
+          roomsListEl.innerHTML = '<div class="rooms-empty">لا توجد غرف نشطة حالياً — اكتب اسم غرفة بالأسفل وأنشئ غرفتك.</div>';
+          return;
+        }
+        roomsListEl.innerHTML = "";
+        for (const rName of roomNames) {
+          const count = state.activeRooms[rName];
+          const item = document.createElement("div");
+          item.className = "room-item";
+          item.innerHTML = `
+            <span><strong>${rName}</strong></span>
+            <span class="room-meta">
+              <span class="room-count">${count} لاعب داخل الغرفة</span>
+              <span class="room-join-pill">انضمام</span>
+            </span>
+          `;
+          item.addEventListener("click", () => {
+            roomInput.value = rName;
+            joinRoomLobby(rName);
+          });
+          roomsListEl.appendChild(item);
+        }
+      }
+
+      function recomputeHostRole() {
+        let oldestJoin = state.joinedAt;
+        for (const id of Object.keys(state.remotePlayers)) {
+          const rp = state.remotePlayers[id];
+          if (rp && typeof rp.joinedAt === "number" && rp.joinedAt < oldestJoin) {
+            oldestJoin = rp.joinedAt;
+          }
+        }
+        state.isHost = oldestJoin === state.joinedAt;
+        updateWaitingRoomUI();
+      }
+
+      function updateWaitingRoomUI() {
+        waitingRoomTitleEl.textContent = `الغرفة: ${state.roomName}`;
+        if (state.isHost) {
+          roleBadgeEl.textContent = "أنت الهوست (المضيف)";
+          roleBadgeEl.className = "host-badge";
+          startMatchBtn.disabled = false;
+          startMatchBtn.textContent = "ابدأ اللعبة الآن (مع الصوت)";
+        } else {
+          roleBadgeEl.textContent = "عضو في الغرفة — بانتظار الهوست";
+          roleBadgeEl.className = "guest-badge";
+          startMatchBtn.disabled = true;
+          startMatchBtn.textContent = "بانتظار الهوست ليبدأ الجولة...";
+        }
+
+        for (const btn of diffBtns) {
+          btn.classList.toggle("active", btn.dataset.diff === state.difficulty);
+          btn.disabled = !state.isHost;
+        }
+
+        waitingPlayersListEl.innerHTML = "";
+        const selfChip = document.createElement("div");
+        selfChip.className = "player-chip";
+        selfChip.textContent = `${state.playerName} (أنت)${state.isHost ? " 👑" : ""}`;
+        waitingPlayersListEl.appendChild(selfChip);
+
+        for (const id of Object.keys(state.remotePlayers)) {
+          const rp = state.remotePlayers[id];
+          const chip = document.createElement("div");
+          chip.className = "player-chip";
+          chip.textContent = `${rp.name || "لاعب"}`;
+          waitingPlayersListEl.appendChild(chip);
+        }
+      }
+
+      function sendSocketMessage(payload) {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          try {
+            socket.send(JSON.stringify(payload));
+          } catch (_) {}
+        }
+      }
+
+      function connectServer(wsUrl) {
+        const cleanUrl = (wsUrl || "").trim();
+        if (!cleanUrl) return;
+
+        if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) && socket._url === cleanUrl) {
+          return;
+        }
+
+        if (socket) {
+          try { socket.close(); } catch (_) {}
+          socket = null;
+        }
+
+        wsConnected = false;
+        setNetStatusText("جاري الاتصال بالسيرفر...", "#facc15");
+
+        try {
+          socket = new WebSocket(cleanUrl);
+          socket._url = cleanUrl;
+        } catch (_) {
+          setNetStatusText("رابط السيرفر غير صالح", "#f87171");
+          return;
+        }
+
+        socket.addEventListener("open", () => {
+          wsConnected = true;
+          setNetStatusText("متصل بالسيرفر", "#4ade80");
+          sendSocketMessage({ type: "list_rooms" });
+          if (state.inRoom) {
+            announcePresence();
+          }
+        });
+
+        socket.addEventListener("close", () => {
+          wsConnected = false;
+          setNetStatusText("السيرفر غير متصل أو نائم", "#f87171");
+          updateHud();
+        });
+
+        socket.addEventListener("error", () => {
+          wsConnected = false;
+          setNetStatusText("تعذر الاتصال بالسيرفر", "#f87171");
+          updateHud();
+        });
+
+        socket.addEventListener("message", (event) => {
+          let msg = null;
+          try {
+            msg = JSON.parse(event.data);
+          } catch (_) {
+            return;
+          }
+          if (!msg || !msg.type) return;
+
+          if (msg.type === "rooms_list" && msg.rooms && typeof msg.rooms === "object") {
+            state.activeRooms = msg.rooms;
+            renderActiveRoomsList();
+            return;
+          }
+
+          if (msg.room && state.inRoom && msg.room !== state.roomName) {
+            return;
+          }
+
+          if ((msg.type === "join" || msg.type === "player_joined" || msg.type === "room_presence" || msg.type === "player_move") && msg.id && msg.id !== state.playerId) {
+            const isNew = !state.remotePlayers[msg.id];
+            const rp = {
+              id: msg.id,
+              name: msg.name || "لاعب",
+              joinedAt: typeof msg.joinedAt === "number" ? msg.joinedAt : Date.now(),
+              x: Number(msg.x) || 10,
+              z: Number(msg.z) || 10,
+              lastSeen: Date.now()
+            };
+            state.remotePlayers[msg.id] = rp;
+            if (state.playing) {
+              syncRemotePlayerMesh(rp);
+            }
+            recomputeHostRole();
+            updateHud();
+
+            // إذا انضم لاعب جديد وأنت الهوست، أرسل له الصعوبة الحالية فوراً
+            if (isNew && state.inRoom) {
+              announcePresence();
+              if (state.isHost) {
+                sendSocketMessage({
+                  type: "room_settings",
+                  room: state.roomName,
+                  difficulty: state.difficulty,
+                  hostId: state.playerId
+                });
+              }
+            }
+          } else if (msg.type === "room_settings" && msg.difficulty && DIFFICULTIES[msg.difficulty]) {
+            state.difficulty = msg.difficulty;
+            if (msg.hostId && msg.hostId !== state.playerId) {
+              state.isHost = false;
+            }
+            updateWaitingRoomUI();
+          } else if (msg.type === "start_match" && msg.difficulty) {
+            if (DIFFICULTIES[msg.difficulty]) {
+              state.difficulty = msg.difficulty;
+            }
+            beginMatchLocally();
+          } else if ((msg.type === "player_left" || msg.type === "player_died") && msg.id) {
+            delete state.remotePlayers[msg.id];
+            removeRemotePlayerMesh(msg.id);
+            recomputeHostRole();
+            updateHud();
+          } else if (msg.type === "cake_taken" && typeof msg.cakeId === "number") {
+            const cake = state.cakes.find((c) => c.id === msg.cakeId);
+            if (cake && !cake.collected) {
+              cake.collected = true;
+              if (cakeMeshes[cake.id]) cakeMeshes[cake.id].visible = false;
+              state.cakesCollected = Math.min(state.targetCakes, state.cakesCollected + 1);
+              state.stamina = Math.min(100, state.stamina + 25);
+              updateHud();
+              if (state.cakesCollected >= state.targetCakes && !state.bossPhase) {
+                enterFinalBossPhase();
+              }
+            }
+          } else if (msg.type === "weapon_taken" && typeof msg.weaponId === "number") {
+            const wp = state.weapons.find((w) => w.id === msg.weaponId);
+            if (wp && !wp.taken) {
+              wp.taken = true;
+              if (weaponMeshes[wp.id]) weaponMeshes[wp.id].visible = false;
+            }
+          } else if (msg.type === "monster_stunned") {
+            const nowSt = performance.now();
+            const dur = typeof msg.durationMs === "number" ? Math.min(7000, Math.max(4000, msg.durationMs)) : 4000;
+            state.monsterStunUntil = Math.max(state.monsterStunUntil, nowSt + dur);
+            triggerStunImpactFx(nowSt);
+          } else if (msg.type === "factory_event" && (msg.eventType === "blackout" || msg.eventType === "frenzy")) {
+            applyFactoryEventLocally(msg.eventType, performance.now());
+          } else if (msg.type === "admin_summon_monster" && typeof msg.x === "number" && typeof msg.z === "number") {
+            state.monster.x = msg.x;
+            state.monster.z = msg.z;
+          } else if (msg.type === "admin_reset_cakes") {
+            state.cakesCollected = 0;
+            for (const c of state.cakes) {
+              c.collected = false;
+              if (cakeMeshes[c.id]) cakeMeshes[c.id].visible = true;
+            }
+            updateHud();
+          } else if (msg.type === "admin_minus_cake") {
+            const delta = typeof msg.delta === "number" ? msg.delta : 1;
+            state.cakesCollected = Math.max(0, state.cakesCollected - delta);
+            updateHud();
+          } else if (msg.type === "admin_jumpscare") {
+            triggerHarmlessJumpscare();
+          } else if (msg.type === "admin_freeze_player") {
+            const dur = typeof msg.durationMs === "number" ? Math.min(10000, Math.max(2000, msg.durationMs)) : 5000;
+            state.frozenUntil = Math.max(state.frozenUntil, performance.now() + dur);
+          } else if (msg.type === "admin_reverse_controls") {
+            const dur = typeof msg.durationMs === "number" ? Math.min(10000, Math.max(3000, msg.durationMs)) : 6000;
+            state.reverseControlsUntil = Math.max(state.reverseControlsUntil, performance.now() + dur);
+            secretToastEl.textContent = "🔀 تم عكس التحكم عليك لمدة 6 ثواني!";
+            secretToastEl.style.display = "block";
+            state.secretToastUntil = performance.now() + 2500;
+          } else if (msg.type === "admin_creepy_fog") {
+            triggerCreepyFogPrank(performance.now());
+          } else if (msg.type === "admin_shuffle_cakes") {
+            shuffleCakesInMap();
+          } else if (msg.type === "admin_laugh_prank") {
+            playLaughAlarmPrankAudio();
+            secretToastEl.textContent = "😈 الطباخ يضحك وينذرك من بعيد!";
+            secretToastEl.style.display = "block";
+            state.secretToastUntil = performance.now() + 2200;
+          } else if (msg.type === "chef_shotgun_hit" && typeof msg.chefHp === "number") {
+            if (!state.bossPhase) enterFinalBossPhase();
+            state.chefHp = Math.max(0, msg.chefHp);
+            triggerStunImpactFx(performance.now());
+            updateHud();
+            if (state.chefHp <= 0) {
+              triggerWin();
+            }
+          }
+        });
+      }
+
+      function announcePresence() {
+        if (!state.inRoom) return;
+        sendSocketMessage({
+          type: "join",
+          room: state.roomName,
+          id: state.playerId,
+          name: state.playerName,
+          joinedAt: state.joinedAt,
+          x: Number(state.player.x.toFixed(2)),
+          z: Number(state.player.z.toFixed(2))
+        });
+        sendSocketMessage({
+          type: "room_presence",
+          room: state.roomName,
+          id: state.playerId,
+          name: state.playerName,
+          joinedAt: state.joinedAt,
+          x: Number(state.player.x.toFixed(2)),
+          z: Number(state.player.z.toFixed(2))
+        });
+      }
+
+      function startNetworkHeartbeat() {
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        const wsVal = serverInput.value.trim() || "wss://boild-1.onrender.com";
+        connectServer(wsVal);
+
+        heartbeatTimer = setInterval(() => {
+          const currentWs = serverInput.value.trim() || "wss://boild-1.onrender.com";
+          if (!socket || socket.readyState === WebSocket.CLOSED || socket._url !== currentWs) {
+            connectServer(currentWs);
+          } else if (socket.readyState === WebSocket.OPEN) {
+            sendSocketMessage({ type: "list_rooms" });
+            if (state.inRoom && !state.playing) {
+              announcePresence();
+            }
+          }
+        }, 2500);
+      }
+
+
+      const SECRET_ADMIN_NAME = "عمك";
+      const adminToggleBtn = document.getElementById("admin-toggle-btn");
+      const adminPanelEl = document.getElementById("admin-panel");
+      const adminCloseBtn = document.getElementById("admin-close-btn");
+      const admGodBtn = document.getElementById("adm-god-btn");
+      const admInfStamBtn = document.getElementById("adm-inf-stam-btn");
+      const admSpeedBtn = document.getElementById("adm-speed-btn");
+      const admGiveStunBtn = document.getElementById("adm-give-stun-btn");
+      const admAddCakeBtn = document.getElementById("adm-add-cake-btn");
+      const admTpSafeBtn = document.getElementById("adm-tp-safe-btn");
+      const admStunBtn = document.getElementById("adm-stun-btn");
+      const admSummonBtn = document.getElementById("adm-summon-btn");
+      const admBlackoutBtn = document.getElementById("adm-blackout-btn");
+      const admFrenzyBtn = document.getElementById("adm-frenzy-btn");
+      const admResetCakesBtn = document.getElementById("adm-reset-cakes-btn");
+      const admFarChefBtn = document.getElementById("adm-far-chef-btn");
+
+      function showAdminToast(msg) {
+        secretToastEl.textContent = msg;
+        secretToastEl.style.display = "block";
+        state.secretToastUntil = performance.now() + 2300;
+      }
+
+      function refreshAdminButtonsUI() {
+        admGodBtn.textContent = state.adminGodMode ? "🛡️ مناعة من الطباخ: شغال" : "🛡️ مناعة من الطباخ: مطفأ";
+        admGodBtn.classList.toggle("active-mod", state.adminGodMode);
+
+        admInfStamBtn.textContent = state.adminInfStamina ? "⚡ طاقة لا نهائية: شغال" : "⚡ طاقة لا نهائية: مطفأ";
+        admInfStamBtn.classList.toggle("active-mod", state.adminInfStamina);
+
+        admSpeedBtn.textContent = state.adminSuperSpeed ? "🚀 سرعة خارقة: شغال" : "🚀 سرعة خارقة: مطفأ";
+        admSpeedBtn.classList.toggle("active-mod", state.adminSuperSpeed);
+      }
+
+      function applySecretAdminNameCheck(rawName) {
+        const cleaned = (rawName || "").trim();
+        if (cleaned === SECRET_ADMIN_NAME) {
+          if (!state.isAdmin) {
+            state.isAdmin = true;
+            playSecretChimeAudio(true);
+            showAdminToast("👑 تم تفعيل صلاحيات الأدمن بنجاح!");
+          }
+          if (state.playing && !state.dead && !state.won) {
+            adminToggleBtn.style.display = "block";
+          }
+          return "المدير 👑";
+        }
+        return cleaned || "Player";
+      }
+
+      nameInput.addEventListener("input", () => {
+        if (nameInput.value.trim() === SECRET_ADMIN_NAME && !state.isAdmin) {
+          state.isAdmin = true;
+          playSecretChimeAudio(true);
+          showAdminToast("👑 تم تفعيل صلاحيات الأدمن بنجاح!");
+        }
+      });
+
+      function joinRoomLobby(chosenRoom) {
+        ensureAudio();
+        const pName = applySecretAdminNameCheck(nameInput.value).slice(0, 16);
+        const rName = (chosenRoom || roomInput.value.trim() || "room1").slice(0, 16);
+
+        state.playerName = pName;
+        state.roomName = rName;
+        state.inRoom = true;
+        state.joinedAt = Date.now();
+        state.isHost = true;
+        state.remotePlayers = {};
+
+        roomsBrowserSection.style.display = "none";
+        waitingPanelEl.style.display = "block";
+        updateWaitingRoomUI();
+
+        const wsVal = serverInput.value.trim() || "wss://boild-1.onrender.com";
+        connectServer(wsVal);
+        announcePresence();
+      }
+
+      function leaveRoomLobby() {
+        if (state.inRoom) {
+          sendSocketMessage({
+            type: "player_left",
+            id: state.playerId,
+            room: state.roomName
+          });
+        }
+        state.inRoom = false;
+        state.playing = false;
+        state.remotePlayers = {};
+        for (const id of Object.keys(remotePlayerMeshes)) {
+          removeRemotePlayerMesh(id);
+        }
+        waitingPanelEl.style.display = "none";
+        roomsBrowserSection.style.display = "block";
+        sendSocketMessage({ type: "list_rooms" });
+      }
+
+      function setRedEdges(active) {
+        state.spotted = Boolean(active);
+        if (state.spotted && state.playing && !state.dead && !state.inSafeZone) {
+          redEdgesEl.classList.add("active");
+        } else {
+          redEdgesEl.classList.remove("active");
+        }
+      }
+
+      function setSafeZoneVisual(inside) {
+        state.inSafeZone = Boolean(inside);
+        if (state.inSafeZone && state.playing && !state.dead) {
+          safeEdgesEl.classList.add("active");
+          safeBadgeEl.style.display = "block";
+        } else {
+          safeEdgesEl.classList.remove("active");
+          safeBadgeEl.style.display = "none";
+        }
+      }
+
+
+      let harmlessScareTimer = null;
+
+      function playLaughAlarmPrankAudio() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const now = actx.currentTime;
+          // إنذار حاد ثم ضحكة طباخ متقطعة
+          const alarm = actx.createOscillator();
+          const aGain = actx.createGain();
+          alarm.type = "sawtooth";
+          alarm.frequency.setValueAtTime(520, now);
+          alarm.frequency.linearRampToValueAtTime(880, now + 0.18);
+          alarm.frequency.linearRampToValueAtTime(460, now + 0.36);
+          aGain.gain.setValueAtTime(0.24, now);
+          aGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          alarm.connect(aGain);
+          aGain.connect(actx.destination);
+          alarm.start(now);
+          alarm.stop(now + 0.41);
+
+          const laughTimes = [0.42, 0.62, 0.82, 1.02];
+          laughTimes.forEach((off, idx) => {
+            const osc = actx.createOscillator();
+            const g = actx.createGain();
+            osc.type = "triangle";
+            const t0 = now + off;
+            osc.frequency.setValueAtTime(240 + idx * 35, t0);
+            osc.frequency.exponentialRampToValueAtTime(135, t0 + 0.14);
+            g.gain.setValueAtTime(0.22, t0);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+            osc.connect(g);
+            g.connect(actx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.17);
+          });
+        } catch (_) {}
+      }
+
+      function triggerCreepyFogPrank(nowMs) {
+        state.creepyFogUntil = nowMs + 7000;
+        eventBannerEl.style.display = "block";
+        eventBannerEl.className = "blackout";
+        eventBannerEl.textContent = "🌫️ ضباب كثيف وإضاءة حمراء مرعبة في المصنع! (7s)";
+      }
+
+      function shuffleCakesInMap() {
+        const size = state.worldSize;
+        for (let i = 0; i < state.cakes.length; i++) {
+          const c = state.cakes[i];
+          let nx = c.x;
+          let nz = c.z;
+          for (let attempt = 0; attempt < 15; attempt++) {
+            const candX = 7 + Math.random() * Math.max(8, size - 14);
+            const candZ = 7 + Math.random() * Math.max(8, size - 14);
+            if (!collidesWithWall3D(candX, candZ, 1.3)) {
+              nx = candX;
+              nz = candZ;
+              break;
+            }
+          }
+          c.x = nx;
+          c.z = nz;
+          c.collected = false;
+          if (cakeMeshes[c.id]) {
+            cakeMeshes[c.id].position.set(nx, 0, nz);
+            cakeMeshes[c.id].visible = true;
+          }
+        }
+        state.cakesCollected = 0;
+        updateHud();
+      }
+
+      function triggerHarmlessJumpscare() {
+        if (!state.playing || state.dead || state.won) return;
+        const nowSc = performance.now();
+        state.harmlessScareUntil = nowSc + 1250;
+        deathScareEl.style.display = "flex";
+        playDeathScareAudio();
+        requestAnimationFrame(() => {
+          chefFaceEl.style.transform = "scale(2.05)";
+          chefFaceEl.classList.add("active");
+        });
+        clearTimeout(harmlessScareTimer);
+        harmlessScareTimer = setTimeout(() => {
+          chefFaceEl.classList.remove("active");
+          chefFaceEl.style.transform = "scale(0.2)";
+          deathScareEl.style.display = "none";
+        }, 1250);
+      }
+
+      function triggerDeathJumpscare() {
+        if (state.dead) return;
+        state.dead = true;
+        state.playing = false;
+        setRedEdges(false);
+        setSafeZoneVisual(false);
+        lookZoneEl.style.display = "none";
+        touchControlsEl.style.display = "none";
+        adminToggleBtn.style.display = "none";
+        adminPanelEl.style.display = "none";
+        hudEl.style.display = "none";
+        crosshairEl.style.display = "none";
+        fireBtn.style.display = "none";
+        stunBadgeEl.style.display = "none";
+        chefHpHudEl.style.display = "none";
+        eventBannerEl.style.display = "none";
+        secretToastEl.style.display = "none";
+        stunFlashEl.classList.remove("active");
+        ambientLight.intensity = 0.9;
+        hemiLight.intensity = 0.85;
+        playerLight.intensity = 2.2;
+        playerLight.distance = 24;
+
+        deathScareEl.style.display = "flex";
+        playDeathScareAudio();
+
+        requestAnimationFrame(() => {
+          chefFaceEl.style.transform = "scale(2.05)";
+          chefFaceEl.classList.add("active");
+        });
+
+        sendSocketMessage({
+          type: "player_died",
+          id: state.playerId,
+          room: state.roomName
+        });
+
+        clearTimeout(deathScareTimeout);
+        deathScareTimeout = setTimeout(() => {
+          chefFaceEl.classList.remove("active");
+          chefFaceEl.style.transform = "scale(0.2)";
+          deathScareEl.style.display = "none";
+          endTitleEl.textContent = "أمسك بك طباخ الكيك!";
+          endSubEl.textContent = `جمعت ${state.cakesCollected} من أصل ${state.targetCakes} كيكات.`;
+          endBannerEl.style.display = "flex";
+        }, 1500);
+      }
+
+
+      function playShotgunBlastAudio() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const now = actx.currentTime;
+          // صوت انفجار شوتقن قوي (ضوضاء بيضاء + ضربة باس منخفضة)
+          const bufferSize = actx.sampleRate * 0.35;
+          const noiseBuffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (actx.sampleRate * 0.09));
+          }
+          const whiteNoise = actx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+
+          const filter = actx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(1400, now);
+          filter.frequency.exponentialRampToValueAtTime(220, now + 0.32);
+
+          const nGain = actx.createGain();
+          nGain.gain.setValueAtTime(0.45, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+          whiteNoise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(actx.destination);
+          whiteNoise.start(now);
+
+          const punch = actx.createOscillator();
+          const pGain = actx.createGain();
+          punch.type = "sawtooth";
+          punch.frequency.setValueAtTime(150, now);
+          punch.frequency.exponentialRampToValueAtTime(38, now + 0.25);
+          pGain.gain.setValueAtTime(0.42, now);
+          pGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          punch.connect(pGain);
+          pGain.connect(actx.destination);
+          punch.start(now);
+          punch.stop(now + 0.27);
+        } catch (_) {}
+      }
+
+      function spawnShotgunPellets3D(startPos, dirX, dirZ, hitChef) {
+        const pelletCount = 6;
+        for (let i = 0; i < pelletCount; i++) {
+          const spreadYaw = (Math.random() - 0.5) * 0.22;
+          const spreadPitch = (Math.random() - 0.5) * 0.16;
+          const cosA = Math.cos(spreadYaw);
+          const sinA = Math.sin(spreadYaw);
+          const rx = dirX * cosA - dirZ * sinA;
+          const rz = dirX * sinA + dirZ * cosA;
+          const dist = hitChef ? Math.hypot(state.monster.x - startPos.x, state.monster.z - startPos.z) : 24;
+          const endPos = new THREE.Vector3(
+            startPos.x + rx * dist,
+            Math.max(0.4, startPos.y + spreadPitch * dist * 0.4),
+            startPos.z + rz * dist
+          );
+          const d = startPos.distanceTo(endPos);
+          if (d < 0.1) continue;
+          const mid = new THREE.Vector3().addVectors(startPos, endPos).multiplyScalar(0.5);
+          const beamGeo = new THREE.CylinderGeometry(0.045, 0.045, d, 6);
+          const beamMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+          const beam = new THREE.Mesh(beamGeo, beamMat);
+          beam.position.copy(mid);
+          beam.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            new THREE.Vector3().subVectors(endPos, startPos).normalize()
+          );
+          scene.add(beam);
+          activeLaserBeams.push({ mesh: beam, expiresAt: performance.now() + 180 });
+        }
+      }
+
+      function enterFinalBossPhase() {
+        if (state.bossPhase || state.dead || state.won) return;
+        state.bossPhase = true;
+        state.chefMaxHp = 10;
+        state.chefHp = 10;
+        state.hasWeapon = true;
+        state.weaponType = "shotgun";
+        state.weaponAmmo = 15; // 15 طلقة شوتقن عشان يقدر يصيبه 10 طلقات ويقتله
+        state.weaponLabel = "شوتقن نهائي 🔥";
+
+        playSecretChimeAudio(true);
+        eventBannerEl.style.display = "block";
+        eventBannerEl.className = "";
+        eventBannerEl.textContent = "🔫 المرحلة النهائية! حصلت على الشوتقن — أطلق 10 طلقات على الطباخ لقتله!";
+
+        fireBtn.textContent = "إطلاق شوتقن 🔥";
+        fireBtn.style.background = "rgba(220, 38, 38, 0.94)";
+        fireBtn.style.borderColor = "#fca5a5";
+        fireBtn.style.display = "inline-block";
+        crosshairEl.style.display = "block";
+        chefHpHudEl.style.display = "block";
+        updateHud();
+      }
+
+
+      const bloodScreenOverlayEl = document.getElementById("blood-screen-overlay");
+      let activeBloodParticles = [];
+      let factoryBloodDecals = [];
+      let factoryBloodCovered = false;
+
+      function spawnBloodBurst3D(x, y, z, count, spreadSpeed, makeFloorSplats) {
+        const bloodMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
+        const darkBloodMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
+        for (let i = 0; i < count; i++) {
+          const isDrop = Math.random() > 0.35;
+          const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(isDrop ? (0.07 + Math.random() * 0.08) : (0.12 + Math.random() * 0.14), 6, 6),
+            i % 2 === 0 ? bloodMat : darkBloodMat
+          );
+          mesh.position.set(
+            x + (Math.random() - 0.5) * 0.5,
+            y + (Math.random() - 0.5) * 0.6,
+            z + (Math.random() - 0.5) * 0.5
+          );
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (0.3 + Math.random() * 0.7) * spreadSpeed;
+          scene.add(mesh);
+          activeBloodParticles.push({
+            mesh,
+            vx: Math.cos(ang) * spd,
+            vy: 2.2 + Math.random() * (spreadSpeed * 0.65),
+            vz: Math.sin(ang) * spd,
+            expiresAt: performance.now() + 1800,
+            leaveSplat: makeFloorSplats && (i % 2 === 0)
+          });
+        }
+      }
+
+      function addBloodFloorSplat3D(x, z, radius) {
+        if (factoryBloodDecals.length > 260) return;
+        const splat = new THREE.Mesh(
+          new THREE.CircleGeometry(radius, 12),
+          new THREE.MeshBasicMaterial({ color: 0x991b1b, transparent: true, opacity: 0.88 })
+        );
+        splat.rotation.x = -Math.PI / 2;
+        splat.position.set(x, 0.025, z);
+        mapGroup.add(splat);
+        factoryBloodDecals.push(splat);
+      }
+
+      function coverWholeFactoryInBlood3D() {
+        if (factoryBloodCovered) return;
+        factoryBloodCovered = true;
+        floorMat.color.setHex(0xdc2626);
+        wallMat.color.setHex(0xf87171);
+        ceilingMat.color.setHex(0x7f1d1d);
+        scene.fog.color.setHex(0x450a0a);
+        ambientLight.color.setHex(0xff7a7a);
+        bloodScreenOverlayEl.classList.add("active");
+
+        const size = state.worldSize;
+        const step = Math.max(5, Math.floor(size / 14));
+        for (let bx = 4; bx < size - 4; bx += step) {
+          for (let bz = 4; bz < size - 4; bz += step) {
+            addBloodFloorSplat3D(
+              bx + (Math.random() - 0.5) * 2.5,
+              bz + (Math.random() - 0.5) * 2.5,
+              1.1 + Math.random() * 1.6
+            );
+          }
+        }
+      }
+
+      function playChefExplosionAudio() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const now = actx.currentTime;
+          const bufferSize = actx.sampleRate * 0.75;
+          const noiseBuffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (actx.sampleRate * 0.22));
+          }
+          const noise = actx.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const filter = actx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(900, now);
+          filter.frequency.exponentialRampToValueAtTime(90, now + 0.7);
+
+          const gain = actx.createGain();
+          gain.gain.setValueAtTime(0.65, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.74);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(actx.destination);
+          noise.start(now);
+
+          const sub = actx.createOscillator();
+          const sGain = actx.createGain();
+          sub.type = "sawtooth";
+          sub.frequency.setValueAtTime(110, now);
+          sub.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+          sGain.gain.setValueAtTime(0.55, now);
+          sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+          sub.connect(sGain);
+          sGain.connect(actx.destination);
+          sub.start(now);
+          sub.stop(now + 0.7);
+        } catch (_) {}
+      }
+
+      function triggerChefExplosionAndCutscene() {
+        if (state.won || state.dead) return;
+        state.won = true;
+        state.playing = false;
+
+        // انفجار الطباخ + انتشار الدم في كل المصنع
+        playChefExplosionAudio();
+        spawnBloodBurst3D(state.monster.x, 1.8, state.monster.z, 65, 11.5, true);
+        coverWholeFactoryInBlood3D();
+        monsterMesh.visible = false;
+
+        setRedEdges(false);
+        setSafeZoneVisual(false);
+        lookZoneEl.style.display = "none";
+        touchControlsEl.style.display = "none";
+        adminToggleBtn.style.display = "none";
+        adminPanelEl.style.display = "none";
+        hudEl.style.display = "none";
+        crosshairEl.style.display = "none";
+        fireBtn.style.display = "none";
+        stunBadgeEl.style.display = "none";
+        chefHpHudEl.style.display = "none";
+        eventBannerEl.style.display = "none";
+        secretToastEl.style.display = "none";
+        stunFlashEl.classList.remove("active");
+
+        setTimeout(() => {
+          startVictoryCutscene();
+        }, 1250);
+      }
+
+      function triggerWin() {
+        triggerChefExplosionAndCutscene();
+      }
+
+      
+      const victoryCutsceneEl = document.getElementById("victory-cutscene");
+      const cutsceneCaptionEl = document.getElementById("cutscene-caption");
+      const cutscenePlayersRowEl = document.getElementById("cutscene-players-row");
+      const csCutLineEl = document.getElementById("cs-cut-line");
+      const skipCutsceneBtn = document.getElementById("skip-cutscene-btn");
+      let cutsceneTimers = [];
+
+      function playVictoryCutsceneAudio() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const now = actx.currentTime;
+          const chord = [523.25, 659.25, 783.99, 1046.5];
+          chord.forEach((freq, i) => {
+            const osc = actx.createOscillator();
+            const g = actx.createGain();
+            osc.type = "triangle";
+            const t0 = now + i * 0.14;
+            osc.frequency.setValueAtTime(freq, t0);
+            g.gain.setValueAtTime(0.16, t0);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
+            osc.connect(g);
+            g.connect(actx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.36);
+          });
+        } catch (_) {}
+      }
+
+      function clearVictoryCutsceneTimers() {
+        for (const id of cutsceneTimers) clearTimeout(id);
+        cutsceneTimers = [];
+      }
+
+      function showEndSummaryScreen() {
+        clearVictoryCutsceneTimers();
+        victoryCutsceneEl.style.display = "none";
+        csCutLineEl.classList.remove("active");
+        endTitleEl.textContent = "💀 تم القضاء على طباخ الكيك بالـ 10 طلقات!";
+        endSubEl.textContent = `انتصرتم في صعوبة (${DIFFICULTIES[state.difficulty].label}) وقطعتوا الكيكة فوق راسه! 😂🍰`;
+        endBannerEl.style.display = "flex";
+      }
+
+      function startVictoryCutscene() {
+        clearVictoryCutsceneTimers();
+        cutscenePlayersRowEl.innerHTML = "";
+        csCutLineEl.classList.remove("active");
+
+        const csCakeWrapEl = document.getElementById("cs-cake-wrap");
+        const csSlicePopupEl = document.getElementById("cs-slice-popup");
+        if (csCakeWrapEl) csCakeWrapEl.classList.remove("sliced");
+        if (csSlicePopupEl) csSlicePopupEl.classList.remove("show");
+
+        const roster = [{ name: (state.playerName || "أنت") + " (أنت)", color: "#38bdf8", emote: "👑🔥" }];
+        const remoteIds = Object.keys(state.remotePlayers).slice(0, 3);
+        const palette = ["#fbbf24", "#34d399", "#a78bfa"];
+        const emotes = ["😂🔪", "🥳🍰", "😎⚡"];
+        remoteIds.forEach((rid, idx) => {
+          roster.push({
+            name: state.remotePlayers[rid].name || "خويك",
+            color: palette[idx % palette.length],
+            emote: emotes[idx % emotes.length]
+          });
+        });
+
+        roster.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "cs-player";
+          card.innerHTML = `
+            <div class="cs-cheer-emote">${p.emote}</div>
+            <div class="cs-p-tag">${p.name}</div>
+            <div class="cs-p-head">
+              <div class="cs-player-blood-dot" style="top:4px;left:3px;"></div>
+            </div>
+            <div class="cs-p-body" style="background:${p.color};">
+              <div class="cs-player-blood-dot" style="top:8px;right:5px;width:7px;height:7px;"></div>
+              <div class="cs-player-blood-dot" style="bottom:6px;left:6px;"></div>
+              <div class="cs-knife"></div>
+            </div>
+          `;
+          cutscenePlayersRowEl.appendChild(card);
+        });
+
+        const csChefHeadEl = document.getElementById("cs-chef-head");
+        if (csChefHeadEl) {
+          csChefHeadEl.classList.remove("placed");
+          csChefHeadEl.classList.add("carried");
+        }
+
+        victoryCutsceneEl.style.display = "flex";
+        cutsceneCaptionEl.textContent = "💥 انفجر الطباخ وامتلأ المصنع دم! أنا واللاعبين نروح ناخذ راسه المتبقي...";
+        playVictoryCutsceneAudio();
+
+        cutsceneTimers.push(setTimeout(() => {
+          if (csChefHeadEl) {
+            csChefHeadEl.classList.remove("carried");
+            csChefHeadEl.classList.add("placed");
+          }
+          cutsceneCaptionEl.textContent = "🩸😂 حطينا راس الطباخ المتبقي فوق الكيكة والدم يقطر منها!";
+          playSecretChimeAudio(true);
+        }, 1800));
+
+        cutsceneTimers.push(setTimeout(() => {
+          csCutLineEl.classList.add("active");
+          if (csCakeWrapEl) csCakeWrapEl.classList.add("sliced");
+          if (csSlicePopupEl) csSlicePopupEl.classList.add("show");
+          cutsceneCaptionEl.textContent = "🍰🔪 كل اللاعبين يقطعون الكيكة مع بعض! أحلى احتفال في المصنع!";
+          playVictoryCutsceneAudio();
+        }, 3500));
+
+        cutsceneTimers.push(setTimeout(() => {
+          showEndSummaryScreen();
+        }, 5800));
+      }
+
+      skipCutsceneBtn.addEventListener("click", () => {
+        showEndSummaryScreen();
+      });
+
+      function beginMatchLocally() {
+        ensureAudio();
+        const cfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.easy;
+        buildFactoryMapForDifficulty(state.difficulty);
+
+        state.dead = false;
+        state.won = false;
+        factoryBloodCovered = false;
+        factoryBloodDecals = [];
+        bloodScreenOverlayEl.classList.remove("active");
+        monsterMesh.visible = true;
+        floorMat.color.setHex(0xffffff);
+        wallMat.color.setHex(0xffffff);
+        ceilingMat.color.setHex(0x334155);
+        ambientLight.color.setHex(0xffd6e7);
+        scene.fog.color.setHex(0x1f1018);
+        state.cakesCollected = 0;
+        state.stamina = 100;
+        state.sprinting = false;
+        state.spotted = false;
+        state.inSafeZone = false;
+        state.hasWeapon = false;
+        state.weaponAmmo = 0;
+        state.weaponStunMs = 4000;
+        state.weaponLabel = "";
+        state.weaponType = "stun";
+        state.bossPhase = false;
+        state.chefHp = 10;
+        state.chefMaxHp = 10;
+        chefHpHudEl.style.display = "none";
+        fireBtn.textContent = "إطلاق ستن ⚡";
+        fireBtn.style.background = "rgba(2, 132, 199, 0.9)";
+        fireBtn.style.borderColor = "rgba(125, 211, 252, 0.75)";
+        state.monsterStunUntil = 0;
+        state.eventType = null;
+        state.eventUntil = 0;
+        state.nextEventAt = performance.now() + 14000;
+        state.inSecretRoomIndex = -1;
+        state.secretToastUntil = 0;
+        state.stunFlashUntil = 0;
+        eventBannerEl.style.display = "none";
+        secretToastEl.style.display = "none";
+        stunFlashEl.classList.remove("active");
+        ambientLight.intensity = 0.9;
+        hemiLight.intensity = 0.85;
+        playerLight.intensity = 2.2;
+        playerLight.distance = 24;
+        stunHalo.visible = false;
+        stunBadgeEl.style.display = "none";
+        crosshairEl.style.display = "none";
+        fireBtn.style.display = "none";
+        state.player = { x: 9, z: 9, r: 0.75, yaw: -Math.PI * 0.75, pitch: 0 };
+        state.monster = {
+          x: cfg.worldSize - 11,
+          z: cfg.worldSize - 11,
+          r: 1.05,
+          speed: cfg.chefSpeed
+        };
+
+        for (const id of Object.keys(state.remotePlayers)) {
+          syncRemotePlayerMesh(state.remotePlayers[id]);
+        }
+
+        updateHud();
+        lobbyEl.style.display = "none";
+        endBannerEl.style.display = "none";
+        hudEl.style.display = "flex";
+        if (state.isAdmin) {
+          adminToggleBtn.style.display = "block";
+        }
+        lookZoneEl.style.display = "block";
+        touchControlsEl.style.display = "block";
+        state.playing = true;
+      }
+
+      function updateHud() {
+        const cfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.easy;
+        cakeHudEl.textContent = `الكيك: ${state.cakesCollected} / ${state.targetCakes}`;
+        weaponHudEl.textContent = state.hasWeapon && state.weaponAmmo > 0
+          ? `السلاح: ${state.weaponLabel || "صاعق"} (${state.weaponAmmo})`
+          : "السلاح: لا يوجد";
+        if (state.bossPhase) {
+          chefHpHudEl.textContent = `❤️ صحة الطباخ: ${state.chefHp} / ${state.chefMaxHp}`;
+        }
+        diffHudEl.textContent = `الصعوبة: ${cfg.label}`;
+        staminaHudEl.textContent = `الطاقة: ${Math.round(state.stamina)}%`;
+        const totalPlayers = 1 + Object.keys(state.remotePlayers).length;
+        const netTag = wsConnected ? "أونلاين" : "أوفلاين";
+        playersHudEl.textContent = `الغرفة: ${state.roomName} — اللاعبون: ${totalPlayers} (${netTag})`;
+      }
+
+      function collidesWithWall3D(x, z, r) {
+        const size = state.worldSize;
+        if (x - r < 1.6 || x + r > size - 1.6 || z - r < 1.6 || z + r > size - 1.6) {
+          return true;
+        }
+        for (const w of state.walls) {
+          const closestX = Math.max(w.x, Math.min(x, w.x + w.w));
+          const closestZ = Math.max(w.z, Math.min(z, w.z + w.d));
+          const dx = x - closestX;
+          const dz = z - closestZ;
+          if (dx * dx + dz * dz < r * r) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function moveEntity3D(ent, vx, vz, dt) {
+        const nextX = ent.x + vx * dt;
+        if (!collidesWithWall3D(nextX, ent.z, ent.r)) {
+          ent.x = nextX;
+        }
+        const nextZ = ent.z + vz * dt;
+        if (!collidesWithWall3D(ent.x, nextZ, ent.r)) {
+          ent.z = nextZ;
+        }
+      }
+
+      function checkPointInSafeZone(x, z) {
+        for (const sz of state.safeZones) {
+          if (Math.hypot(x - sz.x, z - sz.z) <= sz.r) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function applyFactoryEventLocally(evType, nowMs) {
+        state.eventType = evType;
+        state.eventUntil = nowMs + 6500;
+        eventBannerEl.style.display = "block";
+        if (evType === "blackout") {
+          eventBannerEl.className = "blackout";
+          eventBannerEl.textContent = "⚡ انقطاع جزئي للإنارة في المصنع! (6.5s)";
+        } else {
+          eventBannerEl.className = "";
+          eventBannerEl.textContent = "🔥 الطباخ في حالة اندفاع وسرعة قصوى! (6.5s)";
+        }
+      }
+
+      function updateGame3D(dt, now) {
+        if (!state.playing || state.dead || state.won) return;
+
+        if (now < state.frozenUntil) {
+          const remFreeze = Math.max(0, (state.frozenUntil - now) / 1000).toFixed(1);
+          stunBadgeEl.textContent = `🧊 أنت مجمّد من الأدمن: ${remFreeze}s`;
+          stunBadgeEl.style.display = "block";
+          renderScene3D(now);
+          return;
+        }
+
+        const cfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.easy;
+
+        if (keys["ArrowLeft"]) state.player.yaw += 2.2 * dt;
+        if (keys["ArrowRight"]) state.player.yaw -= 2.2 * dt;
+
+        let forwardInput = -moveVec.y;
+        let strafeInput = moveVec.x;
+        if (keys["KeyW"]) forwardInput += 1;
+        if (keys["KeyS"]) forwardInput -= 1;
+        if (keys["KeyD"]) strafeInput += 1;
+        if (keys["KeyA"]) strafeInput -= 1;
+
+        if (now < state.reverseControlsUntil) {
+          forwardInput = -forwardInput;
+          strafeInput = -strafeInput;
+        }
+
+        const len = Math.hypot(forwardInput, strafeInput);
+        if (len > 0) {
+          forwardInput /= len;
+          strafeInput /= len;
+        }
+
+        const forwardX = -Math.sin(state.player.yaw);
+        const forwardZ = -Math.cos(state.player.yaw);
+        const rightX = Math.cos(state.player.yaw);
+        const rightZ = -Math.sin(state.player.yaw);
+
+        const moveX = forwardX * forwardInput + rightX * strafeInput;
+        const moveZ = forwardZ * forwardInput + rightZ * strafeInput;
+
+        const hasTempBoost = now < state.tempBoostUntil;
+        // اللاعب أسرع من الطباخ في المشي والركض (البوست)
+        const wantsSprint = Boolean(keys["ShiftLeft"] || keys["ShiftRight"] || state.sprinting || hasTempBoost);
+        const speedMult = (state.adminSuperSpeed ? 1.85 : 1.0) * (hasTempBoost ? 1.4 : 1.0);
+        if (state.adminInfStamina) {
+          state.stamina = 100;
+        }
+        if (wantsSprint && len > 0 && (state.adminInfStamina || state.stamina > 2)) {
+          if (!state.adminInfStamina) {
+            state.stamina = Math.max(0, state.stamina - 25 * dt);
+          }
+          moveEntity3D(state.player, moveX * cfg.playerSprint * speedMult, moveZ * cfg.playerSprint * speedMult, dt);
+        } else {
+          if (!state.adminInfStamina) {
+            state.stamina = Math.min(100, state.stamina + 18 * dt);
+          }
+          moveEntity3D(state.player, moveX * cfg.playerWalk * speedMult, moveZ * cfg.playerWalk * speedMult, dt);
+        }
+
+        const playerInSafe = checkPointInSafeZone(state.player.x, state.player.z);
+        setSafeZoneVisual(playerInSafe);
+
+        let foundSecretIdx = -1;
+        for (let sr = 0; sr < state.secretRooms.length; sr++) {
+          const sRoom = state.secretRooms[sr];
+          if (Math.hypot(state.player.x - sRoom.x, state.player.z - sRoom.z) <= sRoom.r) {
+            foundSecretIdx = sr;
+            break;
+          }
+        }
+        if (foundSecretIdx !== -1 && foundSecretIdx !== state.inSecretRoomIndex) {
+          playSecretChimeAudio(false);
+          secretToastEl.textContent = `🔐 دخلت الغرفة السرية #${foundSecretIdx + 1}!`;
+          secretToastEl.style.display = "block";
+          state.secretToastUntil = now + 2200;
+        }
+        state.inSecretRoomIndex = foundSecretIdx;
+
+        if (state.secretToastUntil > 0 && now >= state.secretToastUntil) {
+          state.secretToastUntil = 0;
+          secretToastEl.style.display = "none";
+        }
+        if (state.stunFlashUntil > 0 && now >= state.stunFlashUntil) {
+          state.stunFlashUntil = 0;
+          stunFlashEl.classList.remove("active");
+        }
+
+        // التقاط الأسلحة (3 أسلحة بالماب، كل سلاح يعطيك 3 طلقات ستن)
+        for (const wp of state.weapons) {
+          if (!wp.taken && !state.hasWeapon) {
+            const distW = Math.hypot(state.player.x - wp.x, state.player.z - wp.z);
+            if (distW < state.player.r + 1.25) {
+              wp.taken = true;
+              if (weaponMeshes[wp.id]) weaponMeshes[wp.id].visible = false;
+              if (!state.bossPhase) {
+                state.hasWeapon = true;
+                state.weaponType = "stun";
+                state.weaponAmmo = 3;
+                state.weaponStunMs = wp.stunMs || 4000;
+                state.weaponLabel = wp.label || "صاعق";
+                fireBtn.textContent = "إطلاق ستن ⚡";
+              }
+              playSecretChimeAudio(state.weaponStunMs >= 7000);
+              secretToastEl.textContent = state.weaponStunMs >= 7000
+                ? "⚡ التقطت سلاح الصاعق السري (7 ثواني)!"
+                : "🔫 التقطت سلاح الصاعق (4 ثواني)!";
+              secretToastEl.style.display = "block";
+              state.secretToastUntil = now + 2200;
+              fireBtn.style.display = "inline-block";
+              crosshairEl.style.display = "block";
+              updateHud();
+              sendSocketMessage({
+                type: "weapon_taken",
+                weaponId: wp.id,
+                room: state.roomName
+              });
+            }
+          }
+        }
+
+        // التقاط الكيك
+        for (const cake of state.cakes) {
+          if (!cake.collected) {
+            const distCake = Math.hypot(state.player.x - cake.x, state.player.z - cake.z);
+            if (distCake < state.player.r + 1.2) {
+              cake.collected = true;
+              if (cakeMeshes[cake.id]) cakeMeshes[cake.id].visible = false;
+              state.cakesCollected = Math.min(state.targetCakes, state.cakesCollected + 1);
+              state.stamina = Math.min(100, state.stamina + 25);
+              updateHud();
+              sendSocketMessage({
+                type: "cake_taken",
+                cakeId: cake.id,
+                room: state.roomName
+              });
+              if (state.cakesCollected >= state.targetCakes && !state.bossPhase) {
+                enterFinalBossPhase();
+              }
+            }
+          }
+        }
+
+        // إدارة الأحداث المفاجئة في المصنع (انقطاع جزئي للإنارة أو اندفاع/تسريع مؤقت للطباخ)
+        if (!state.eventType && now >= state.nextEventAt) {
+          const pickedEvent = Math.random() < 0.5 ? "blackout" : "frenzy";
+          applyFactoryEventLocally(pickedEvent, now);
+          sendSocketMessage({
+            type: "factory_event",
+            room: state.roomName,
+            eventType: pickedEvent
+          });
+        }
+
+        let frenzyBoost = 0;
+        if (now < state.creepyFogUntil) {
+          scene.fog.color.setHex(0x3b0712);
+          scene.fog.density = 0.068;
+          ambientLight.color.setHex(0xff6b8b);
+          ambientLight.intensity = 0.42;
+        } else if (!state.eventType) {
+          scene.fog.color.setHex(0x1f1018);
+          scene.fog.density = 0.026;
+          ambientLight.color.setHex(0xffd6e7);
+        }
+
+        if (state.eventType) {
+          if (now >= state.eventUntil) {
+            state.eventType = null;
+            state.nextEventAt = now + (state.difficulty === "impossible" ? 13000 : 16000);
+            eventBannerEl.style.display = "none";
+            ambientLight.intensity = 0.9;
+            hemiLight.intensity = 0.85;
+            playerLight.intensity = 2.2;
+            playerLight.distance = 24;
+          } else if (state.eventType === "blackout") {
+            const flicker = 0.22 + 0.14 * Math.sin(now * 0.035);
+            ambientLight.intensity = flicker;
+            hemiLight.intensity = flicker * 0.85;
+            playerLight.intensity = 1.45;
+            playerLight.distance = 13.5;
+          } else if (state.eventType === "frenzy") {
+            frenzyBoost = state.difficulty === "impossible" ? 2.1 : 1.65;
+          }
+        }
+
+        // تصاعد سرعة الطباخ كلما جمعت كيكات أكثر (خاصة في المستحيل لتطويل النفس والتوتر)
+        const cakeProgress = state.targetCakes > 0 ? state.cakesCollected / state.targetCakes : 0;
+        const escalationBonus = state.difficulty === "impossible" ? cakeProgress * 2.1 : cakeProgress * 1.1;
+        const effectiveChefSpeed = cfg.chefSpeed + escalationBonus + frenzyBoost;
+
+        // مطاردة طباخ الكيك (يتوقف عن الاقتراب إذا اللاعب داخل السيف زون)
+        const dx = state.player.x - state.monster.x;
+        const dz = state.player.z - state.monster.z;
+        const distMonster = Math.hypot(dx, dz);
+
+        const isMonsterStunned = now < state.monsterStunUntil;
+        if (isMonsterStunned) {
+          const remSec = Math.max(0, (state.monsterStunUntil - now) / 1000).toFixed(1);
+          stunBadgeEl.textContent = `الوحش مشلول (ستن): ${remSec}s`;
+          stunBadgeEl.style.display = "block";
+          stunHalo.visible = true;
+          stunHalo.rotation.z += 5.5 * dt;
+        } else {
+          stunBadgeEl.style.display = "none";
+          stunHalo.visible = false;
+        }
+
+        const detectRange = state.difficulty === "impossible" ? 23.0 : 19.0;
+        const isSpotted = !isMonsterStunned && !playerInSafe && distMonster < detectRange;
+        setRedEdges(isSpotted);
+        updateScaryAudioMix(now, distMonster, isSpotted);
+
+        if (isMonsterStunned) {
+          monsterMesh.rotation.z = Math.sin(now * 0.045) * 0.12;
+        } else {
+          monsterMesh.rotation.z = 0;
+          if (!playerInSafe && distMonster > 0.05) {
+            const chaseSpeed = isSpotted ? effectiveChefSpeed : effectiveChefSpeed * 0.82;
+            moveEntity3D(state.monster, (dx / distMonster) * chaseSpeed, (dz / distMonster) * chaseSpeed, dt);
+            monsterMesh.rotation.y = Math.atan2(dx, dz);
+          } else if (playerInSafe) {
+            // الطباخ يراقب ويحوم حول وسط المصنع بعيداً عن السيف زون
+            const patrolRadius = Math.min(28, state.worldSize * 0.2);
+            const patrolX = state.worldSize * 0.5 + Math.cos(now * 0.00085) * patrolRadius;
+            const patrolZ = state.worldSize * 0.5 + Math.sin(now * 0.00085) * patrolRadius;
+            const pdx = patrolX - state.monster.x;
+            const pdz = patrolZ - state.monster.z;
+            const pdist = Math.hypot(pdx, pdz);
+            if (pdist > 0.2) {
+              moveEntity3D(state.monster, (pdx / pdist) * (effectiveChefSpeed * 0.74), (pdz / pdist) * (effectiveChefSpeed * 0.74), dt);
+              monsterMesh.rotation.y = Math.atan2(pdx, pdz);
+            }
+          }
+        }
+
+        const hasShield = state.adminGodMode || (now < state.tempBoostUntil);
+        if (!hasShield && !isMonsterStunned && !playerInSafe && distMonster < state.player.r + state.monster.r - 0.12) {
+          triggerDeathJumpscare();
+          return;
+        }
+
+        const parts = monsterMesh.userData;
+        if (parts) {
+          const stride = Math.sin(now * 0.009);
+          parts.leftLeg.rotation.x = stride * 0.42;
+          parts.rightLeg.rotation.x = -stride * 0.42;
+          parts.leftArm.rotation.x = -stride * 0.28;
+          parts.rightArmGroup.rotation.x = Math.sin(now * 0.011) * 0.32;
+        }
+
+        for (let i = 0; i < cakeMeshes.length; i++) {
+          if (cakeMeshes[i].visible) {
+            cakeMeshes[i].rotation.y += 1.7 * dt;
+            cakeMeshes[i].position.y = Math.sin(now * 0.004 + i) * 0.14;
+          }
+        }
+
+        for (let i = 0; i < weaponMeshes.length; i++) {
+          if (weaponMeshes[i] && weaponMeshes[i].visible && weaponMeshes[i].userData.gunGroup) {
+            weaponMeshes[i].userData.gunGroup.rotation.y += 2.1 * dt;
+            weaponMeshes[i].userData.gunGroup.position.y = 0.95 + Math.sin(now * 0.005 + i) * 0.12;
+          }
+        }
+
+        for (let i = activeLaserBeams.length - 1; i >= 0; i--) {
+          if (now >= activeLaserBeams[i].expiresAt) {
+            scene.remove(activeLaserBeams[i].mesh);
+            activeLaserBeams.splice(i, 1);
+          }
+        }
+
+        for (let i = activeBloodParticles.length - 1; i >= 0; i--) {
+          const bp = activeBloodParticles[i];
+          bp.vy -= 16 * dt;
+          bp.mesh.position.x += bp.vx * dt;
+          bp.mesh.position.y += bp.vy * dt;
+          bp.mesh.position.z += bp.vz * dt;
+          if (bp.mesh.position.y <= 0.04) {
+            if (bp.leaveSplat) {
+              addBloodFloorSplat3D(bp.mesh.position.x, bp.mesh.position.z, 0.35 + Math.random() * 0.45);
+              bp.leaveSplat = false;
+            }
+            bp.mesh.position.y = 0.04;
+            bp.vx *= 0.2;
+            bp.vz *= 0.2;
+            bp.vy = 0;
+          }
+          if (now >= bp.expiresAt) {
+            scene.remove(bp.mesh);
+            activeBloodParticles.splice(i, 1);
+          }
+        }
+
+        if (now - lastSyncTime > 120) {
+          lastSyncTime = now;
+          sendSocketMessage({
+            type: "player_move",
+            id: state.playerId,
+            name: state.playerName,
+            joinedAt: state.joinedAt,
+            room: state.roomName,
+            x: Number(state.player.x.toFixed(2)),
+            z: Number(state.player.z.toFixed(2))
+          });
+        }
+
+        const wallClock = Date.now();
+        for (const id of Object.keys(state.remotePlayers)) {
+          if (wallClock - state.remotePlayers[id].lastSeen > 9000) {
+            delete state.remotePlayers[id];
+            removeRemotePlayerMesh(id);
+            recomputeHostRole();
+            updateHud();
+          }
+        }
+
+        if (!state._lastHudAt || now - state._lastHudAt >= 100) {
+          state._lastHudAt = now;
+          updateHud();
+        }
+      }
+
+      function renderScene3D(now) {
+        monsterMesh.position.set(state.monster.x, 0, state.monster.z);
+
+        if (state.playing) {
+          camera.position.set(state.player.x, 1.85, state.player.z);
+          camera.up.set(0, 1, 0);
+          camera.rotation.order = "YXZ";
+          camera.rotation.y = state.player.yaw;
+          camera.rotation.x = state.player.pitch;
+          camera.rotation.z = 0;
+          playerLight.position.set(state.player.x, 2.4, state.player.z);
+        } else {
+          lobbyAngle += 0.004;
+          const center = state.worldSize * 0.5;
+          const lx = center + Math.cos(lobbyAngle) * 16;
+          const lz = center + Math.sin(lobbyAngle) * 16;
+          camera.position.set(lx, 2.5, lz);
+          camera.up.set(0, 1, 0);
+          camera.lookAt(center, 2.5, center);
+          camera.rotation.z = 0;
+          playerLight.position.set(lx, 3.1, lz);
+          updateScaryAudioMix(now, 999, false);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      let lastFrame = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        updateGame3D(dt, now);
+        if (!state.playing && activeBloodParticles.length > 0) {
+          for (let i = activeBloodParticles.length - 1; i >= 0; i--) {
+            const bp = activeBloodParticles[i];
+            bp.vy -= 16 * dt;
+            bp.mesh.position.x += bp.vx * dt;
+            bp.mesh.position.y += bp.vy * dt;
+            bp.mesh.position.z += bp.vz * dt;
+            if (bp.mesh.position.y <= 0.04) {
+              if (bp.leaveSplat) {
+                addBloodFloorSplat3D(bp.mesh.position.x, bp.mesh.position.z, 0.45 + Math.random() * 0.55);
+                bp.leaveSplat = false;
+              }
+              bp.mesh.position.y = 0.04;
+              bp.vx *= 0.2;
+              bp.vz *= 0.2;
+              bp.vy = 0;
+            }
+            if (now >= bp.expiresAt) {
+              scene.remove(bp.mesh);
+              activeBloodParticles.splice(i, 1);
+            }
+          }
+        }
+        renderScene3D(now);
+        requestAnimationFrame(loop);
+      }
+
+      // تهيئة الخلفية بمصنع الكيك عند الفتح
+      buildFactoryMapForDifficulty("easy");
+      startNetworkHeartbeat();
+      requestAnimationFrame(loop);
+
+      enterRoomBtn.addEventListener("click", () => {
+        joinRoomLobby(roomInput.value.trim() || "room1");
+      });
+
+      leaveRoomBtn.addEventListener("click", () => {
+        leaveRoomLobby();
+      });
+
+      for (const btn of diffBtns) {
+        btn.addEventListener("click", () => {
+          if (!state.isHost) return;
+          const chosen = btn.dataset.diff;
+          if (!DIFFICULTIES[chosen]) return;
+          state.difficulty = chosen;
+          updateWaitingRoomUI();
+          sendSocketMessage({
+            type: "room_settings",
+            room: state.roomName,
+            difficulty: state.difficulty,
+            hostId: state.playerId
+          });
+        });
+      }
+
+      startMatchBtn.addEventListener("click", () => {
+        if (!state.isHost) return;
+        sendSocketMessage({
+          type: "start_match",
+          room: state.roomName,
+          difficulty: state.difficulty,
+          hostId: state.playerId
+        });
+        beginMatchLocally();
+      });
+
+      retryBtn.addEventListener("click", () => {
+        setRedEdges(false);
+        setSafeZoneVisual(false);
+        endBannerEl.style.display = "none";
+        hudEl.style.display = "none";
+        lookZoneEl.style.display = "none";
+        touchControlsEl.style.display = "none";
+        lobbyEl.style.display = "flex";
+        roomsBrowserSection.style.display = "none";
+        waitingPanelEl.style.display = "block";
+        updateWaitingRoomUI();
+        announcePresence();
+      });
+
+      serverInput.addEventListener("change", () => {
+        startNetworkHeartbeat();
+      });
+
+      let lookPointerId = null;
+      let lastLookX = 0;
+      let lastLookY = 0;
+
+      lookZoneEl.addEventListener("pointerdown", (e) => {
+        if (!state.playing) return;
+        lookPointerId = e.pointerId;
+        lastLookX = e.clientX;
+        lastLookY = e.clientY;
+      });
+
+      lookZoneEl.addEventListener("pointermove", (e) => {
+        if (!state.playing || e.pointerId !== lookPointerId) return;
+        const dx = e.clientX - lastLookX;
+        const dy = e.clientY - lastLookY;
+        lastLookX = e.clientX;
+        lastLookY = e.clientY;
+        state.player.yaw -= dx * 0.0065;
+        state.player.pitch = Math.max(-0.55, Math.min(0.55, state.player.pitch - dy * 0.0045));
+      });
+
+      lookZoneEl.addEventListener("pointerup", (e) => {
+        if (e.pointerId === lookPointerId) lookPointerId = null;
+      });
+
+      lookZoneEl.addEventListener("pointercancel", (e) => {
+        if (e.pointerId === lookPointerId) lookPointerId = null;
+      });
+
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      let stickPointerId = null;
+      const maxRadius = 42;
+
+      function resetStick() {
+        stickPointerId = null;
+        moveVec.x = 0;
+        moveVec.y = 0;
+        stickKnob.style.transform = "translate(0px, 0px)";
+      }
+
+      stickZone.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        stickPointerId = e.pointerId;
+        stickZone.setPointerCapture(e.pointerId);
+        updateStick(e);
+      });
+
+      stickZone.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== stickPointerId) return;
+        updateStick(e);
+      });
+
+      stickZone.addEventListener("pointerup", (e) => {
+        if (e.pointerId === stickPointerId) resetStick();
+      });
+
+      stickZone.addEventListener("pointercancel", (e) => {
+        if (e.pointerId === stickPointerId) resetStick();
+      });
+
+      function updateStick(e) {
+        const rect = stickZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = e.clientX - cx;
+        let dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+        stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        moveVec.x = dx / maxRadius;
+        moveVec.y = dy / maxRadius;
+      }
+
+      function hasLineOfSightToMonster(px, pz, mx, mz) {
+        const steps = 18;
+        for (let s = 1; s < steps; s++) {
+          const t = s / steps;
+          const sx = px + (mx - px) * t;
+          const sz = pz + (mz - pz) * t;
+          if (collidesWithWall3D(sx, sz, 0.2)) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function fireStunWeapon() {
+        if (!state.playing || state.dead || state.won) return;
+        if (!state.hasWeapon || state.weaponAmmo <= 0) return;
+
+        state.weaponAmmo -= 1;
+        const isShotgun = state.weaponType === "shotgun" || state.bossPhase;
+
+        if (isShotgun) {
+          playShotgunBlastAudio();
+        } else {
+          playStunShotAudio();
+        }
+
+        const startPos = new THREE.Vector3(state.player.x, 1.55, state.player.z);
+        const dirX = -Math.sin(state.player.yaw);
+        const dirZ = -Math.cos(state.player.yaw);
+
+        const toMx = state.monster.x - state.player.x;
+        const toMz = state.monster.z - state.player.z;
+        const distM = Math.hypot(toMx, toMz);
+        let hitMonster = false;
+
+        const maxRange = isShotgun ? 28 : 34;
+        const hitConeDot = isShotgun ? 0.80 : 0.86;
+        const hitRadius = isShotgun ? 2.1 : 1.65;
+
+        if (distM > 0.1 && distM <= maxRange) {
+          const dot = (toMx * dirX + toMz * dirZ) / distM;
+          const perpDist = Math.abs(toMx * dirZ - toMz * dirX);
+          if (dot > hitConeDot && perpDist <= hitRadius && hasLineOfSightToMonster(state.player.x, state.player.z, state.monster.x, state.monster.z)) {
+            hitMonster = true;
+          }
+        }
+
+        if (isShotgun) {
+          spawnShotgunPellets3D(startPos, dirX, dirZ, hitMonster);
+        } else {
+          const endPos = hitMonster
+            ? new THREE.Vector3(state.monster.x, 1.85, state.monster.z)
+            : new THREE.Vector3(state.player.x + dirX * 26, 1.55, state.player.z + dirZ * 26);
+          spawnLaserBeam3D(startPos, endPos);
+        }
+
+        if (hitMonster) {
+          const hitNow = performance.now();
+          // خروج دم من الطباخ عند إصابته بالطلقات
+          spawnBloodBurst3D(state.monster.x, 1.85, state.monster.z, isShotgun ? 24 : 14, isShotgun ? 6.5 : 4.5, true);
+          if (isShotgun) {
+            state.chefHp = Math.max(0, state.chefHp - 1);
+            // دفعة بسيطة للخلف عند إصابة الطباخ بالشوتقن
+            const pushDist = 2.4;
+            if (distM > 0.1) {
+              moveEntity3D(state.monster, (toMx / distM) * pushDist, (toMz / distM) * pushDist, 1);
+            }
+            triggerStunImpactFx(hitNow);
+            sendSocketMessage({
+              type: "chef_shotgun_hit",
+              room: state.roomName,
+              chefHp: state.chefHp
+            });
+            if (state.chefHp <= 0) {
+              updateHud();
+              triggerWin();
+              return;
+            }
+          } else {
+            const stunDuration = state.weaponStunMs || 4000;
+            state.monsterStunUntil = hitNow + stunDuration;
+            triggerStunImpactFx(hitNow);
+            sendSocketMessage({
+              type: "monster_stunned",
+              room: state.roomName,
+              by: state.playerId,
+              durationMs: stunDuration
+            });
+          }
+        }
+
+        if (state.weaponAmmo <= 0) {
+          if (isShotgun && state.bossPhase && state.chefHp > 0) {
+            // إعادة تلقيم الشوتقن تلقائياً بعد 1.4 ثانية في المعركة النهائية حتى لا يعلق اللاعب بلا ذخيرة
+            state.weaponLabel = "جاري تلقيم الشوتقن...";
+            setTimeout(() => {
+              if (state.playing && state.bossPhase && !state.dead && !state.won && state.weaponAmmo <= 0) {
+                state.weaponAmmo = 10;
+                state.weaponLabel = "شوتقن نهائي 🔥";
+                updateHud();
+              }
+            }, 1400);
+          } else {
+            state.hasWeapon = false;
+            fireBtn.style.display = "none";
+            crosshairEl.style.display = "none";
+          }
+        }
+        updateHud();
+      }
+
+      fireBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        fireStunWeapon();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "KeyF" || e.code === "Space") {
+          fireStunWeapon();
+        }
+      });
+
+      sprintBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        state.sprinting = true;
+      });
+
+      sprintBtn.addEventListener("pointerup", () => {
+        state.sprinting = false;
+      });
+
+      sprintBtn.addEventListener("pointercancel", () => {
+        state.sprinting = false;
+      });
+
+      adminToggleBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        refreshAdminButtonsUI();
+        adminPanelEl.style.display = adminPanelEl.style.display === "block" ? "none" : "block";
+      });
+
+      adminCloseBtn.addEventListener("click", () => {
+        adminPanelEl.style.display = "none";
+      });
+
+      admGodBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        state.adminGodMode = !state.adminGodMode;
+        refreshAdminButtonsUI();
+        showAdminToast(state.adminGodMode ? "🛡️ المناعة شغالة" : "🛡️ المناعة مطفأة");
+      });
+
+      admInfStamBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        state.adminInfStamina = !state.adminInfStamina;
+        if (state.adminInfStamina) state.stamina = 100;
+        refreshAdminButtonsUI();
+        updateHud();
+        showAdminToast(state.adminInfStamina ? "⚡ طاقة لا نهائية شغالة" : "⚡ طاقة عادية");
+      });
+
+      admSpeedBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        state.adminSuperSpeed = !state.adminSuperSpeed;
+        refreshAdminButtonsUI();
+        showAdminToast(state.adminSuperSpeed ? "🚀 سرعة خارقة شغالة" : "🚀 سرعة عادية");
+      });
+
+      admGiveStunBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        state.hasWeapon = true;
+        state.weaponAmmo = 3;
+        state.weaponStunMs = 7000;
+        state.weaponLabel = "صاعق سري (7 ث)";
+        fireBtn.style.display = "inline-block";
+        crosshairEl.style.display = "block";
+        updateHud();
+        showAdminToast("🔫 حصلت على صاعق سري 3 طلقات!");
+      });
+
+      admAddCakeBtn.addEventListener("click", () => {
+        if (!state.isAdmin || !state.playing) return;
+        state.cakesCollected = Math.min(state.targetCakes, state.cakesCollected + 2);
+        updateHud();
+        showAdminToast("🍰 تمت إضافة +2 كيك!");
+        if (state.cakesCollected >= state.targetCakes && !state.bossPhase) {
+          enterFinalBossPhase();
+        }
+      });
+
+      admTpSafeBtn.addEventListener("click", () => {
+        if (!state.isAdmin || !state.playing) return;
+        if (state.safeZones.length > 0) {
+          state.player.x = state.safeZones[0].x;
+          state.player.z = state.safeZones[0].z;
+          showAdminToast("🟢 تم نقلك إلى السيف زون!");
+        } else {
+          state.player.x = state.worldSize * 0.5;
+          state.player.z = state.worldSize * 0.5;
+          showAdminToast("📍 تم نقلك لوسط المصنع!");
+        }
+      });
+
+      admStunBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        const nowSt = performance.now();
+        state.monsterStunUntil = Math.max(state.monsterStunUntil, nowSt + 7000);
+        triggerStunImpactFx(nowSt);
+        sendSocketMessage({
+          type: "monster_stunned",
+          room: state.roomName,
+          by: state.playerId,
+          durationMs: 7000
+        });
+        showAdminToast("❄️ تم تجميد الطباخ 7 ثواني!");
+      });
+
+      admSummonBtn.addEventListener("click", () => {
+        if (!state.isAdmin || !state.playing) return;
+        const angle = state.player.yaw;
+        const tx = Math.max(4, Math.min(state.worldSize - 4, state.player.x - Math.sin(angle) * 5.5));
+        const tz = Math.max(4, Math.min(state.worldSize - 4, state.player.z - Math.cos(angle) * 5.5));
+        state.monster.x = tx;
+        state.monster.z = tz;
+        sendSocketMessage({
+          type: "admin_summon_monster",
+          room: state.roomName,
+          x: Number(tx.toFixed(2)),
+          z: Number(tz.toFixed(2))
+        });
+        showAdminToast("👹 تم استدعاء الطباخ خلف/أمام اللاعب!");
+      });
+
+      admBlackoutBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        applyFactoryEventLocally("blackout", performance.now());
+        sendSocketMessage({
+          type: "factory_event",
+          room: state.roomName,
+          eventType: "blackout"
+        });
+        showAdminToast("💡 مقلب إطفاء النور شغال!");
+      });
+
+      admFrenzyBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        applyFactoryEventLocally("frenzy", performance.now());
+        sendSocketMessage({
+          type: "factory_event",
+          room: state.roomName,
+          eventType: "frenzy"
+        });
+        showAdminToast("🔥 مقلب جنون الطباخ شغال!");
+      });
+
+      admResetCakesBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        state.cakesCollected = 0;
+        for (const c of state.cakes) {
+          c.collected = false;
+          if (cakeMeshes[c.id]) cakeMeshes[c.id].visible = true;
+        }
+        updateHud();
+        sendSocketMessage({
+          type: "admin_reset_cakes",
+          room: state.roomName
+        });
+        showAdminToast("🔄 مقلب تصفير الكيك تم للغرفة!");
+      });
+
+      admFarChefBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        state.monster.x = Math.max(5, state.worldSize - 6);
+        state.monster.z = Math.max(5, state.worldSize - 6);
+        sendSocketMessage({
+          type: "admin_summon_monster",
+          room: state.roomName,
+          x: Number(state.monster.x.toFixed(2)),
+          z: Number(state.monster.z.toFixed(2))
+        });
+        showAdminToast("📍 تم إبعاد الطباخ للزاوية البعيدة!");
+      });
+
+      const admMinusCakeBtn = document.getElementById("adm-minus-cake-btn");
+      const admJumpscareBtn = document.getElementById("adm-jumpscare-btn");
+      const admFreezePlayerBtn = document.getElementById("adm-freeze-player-btn");
+
+      admMinusCakeBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        state.cakesCollected = Math.max(0, state.cakesCollected - 1);
+        updateHud();
+        sendSocketMessage({
+          type: "admin_minus_cake",
+          room: state.roomName,
+          delta: 1
+        });
+        showAdminToast("➖ تم إنقاص كيكة (-1)!");
+      });
+
+      admJumpscareBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        triggerHarmlessJumpscare();
+        sendSocketMessage({
+          type: "admin_jumpscare",
+          room: state.roomName
+        });
+        showAdminToast("😱 مقلب جمب سكير بدون موت!");
+      });
+
+      admFreezePlayerBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        sendSocketMessage({
+          type: "admin_freeze_player",
+          room: state.roomName,
+          durationMs: 5000
+        });
+        showAdminToast("🧊 تم تجميد اللاعبين في الغرفة 5 ثواني!");
+      });
+
+      const admReverseCtrlBtn = document.getElementById("adm-reverse-ctrl-btn");
+      const admFogPrankBtn = document.getElementById("adm-fog-prank-btn");
+      const admShuffleCakesBtn = document.getElementById("adm-shuffle-cakes-btn");
+      const admLaughPrankBtn = document.getElementById("adm-laugh-prank-btn");
+      const admTempBoostBtn = document.getElementById("adm-temp-boost-btn");
+
+      admReverseCtrlBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        sendSocketMessage({
+          type: "admin_reverse_controls",
+          room: state.roomName,
+          durationMs: 6000
+        });
+        showAdminToast("🔀 تم عكس التحكم على اللاعبين 6 ثواني!");
+      });
+
+      admFogPrankBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        triggerCreepyFogPrank(performance.now());
+        sendSocketMessage({
+          type: "admin_creepy_fog",
+          room: state.roomName
+        });
+        showAdminToast("🌫️ تم تفعيل الضباب والإضاءة المرعبة!");
+      });
+
+      admShuffleCakesBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        shuffleCakesInMap();
+        sendSocketMessage({
+          type: "admin_shuffle_cakes",
+          room: state.roomName
+        });
+        showAdminToast("🎲 تم إعادة توزيع الكيك عشوائياً!");
+      });
+
+      admLaughPrankBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        playLaughAlarmPrankAudio();
+        sendSocketMessage({
+          type: "admin_laugh_prank",
+          room: state.roomName
+        });
+        showAdminToast("😈 تم تشغيل صوت الإنذار والضحكة في الغرفة!");
+      });
+
+      admTempBoostBtn.addEventListener("click", () => {
+        if (!state.isAdmin) return;
+        state.tempBoostUntil = Math.max(state.tempBoostUntil, performance.now() + 6000);
+        state.stamina = 100;
+        updateHud();
+        showAdminToast("⚡ بوست سرعة ودرع حماية لمدة 6 ثواني!");
+      });
+
+    })();
+  </script>
+</body>
+</html>
